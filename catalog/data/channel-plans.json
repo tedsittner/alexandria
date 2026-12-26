@@ -1,0 +1,880 @@
+{
+"sources": {
+"FRS / GMRS": "47 CFR 95.563, 95.567, 95.1763, 95.1767 (eCFR, current 31 Oct 2026)",
+"MURS": "47 CFR 95.2763, 95.2767",
+"Ham simplex calling": "ARRL band plans",
+"Marine VHF": "USCG Navigation Center, US VHF channel information (31 Oct 2026)"
+},
+"channels": [
+{
+"plan": "FRS / GMRS",
+"out": 462.5625,
+"in": null,
+"name": "FRS 1",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS 5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.5875,
+"in": null,
+"name": "FRS 2",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS 5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.6125,
+"in": null,
+"name": "FRS 3",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS 5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.6375,
+"in": null,
+"name": "FRS 4",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS 5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.6625,
+"in": null,
+"name": "FRS 5",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS 5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.6875,
+"in": null,
+"name": "FRS 6",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS 5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.7125,
+"in": null,
+"name": "FRS 7",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS 5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 467.5625,
+"in": null,
+"name": "FRS 8",
+"descr": "Shared FRS/GMRS channel, handheld only. 0.5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 467.5875,
+"in": null,
+"name": "FRS 9",
+"descr": "Shared FRS/GMRS channel, handheld only. 0.5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 467.6125,
+"in": null,
+"name": "FRS 10",
+"descr": "Shared FRS/GMRS channel, handheld only. 0.5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 467.6375,
+"in": null,
+"name": "FRS 11",
+"descr": "Shared FRS/GMRS channel, handheld only. 0.5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 467.6625,
+"in": null,
+"name": "FRS 12",
+"descr": "Shared FRS/GMRS channel, handheld only. 0.5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 467.6875,
+"in": null,
+"name": "FRS 13",
+"descr": "Shared FRS/GMRS channel, handheld only. 0.5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 467.7125,
+"in": null,
+"name": "FRS 14",
+"descr": "Shared FRS/GMRS channel, handheld only. 0.5 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.55,
+"in": null,
+"name": "FRS 15",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS up to 50 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.575,
+"in": null,
+"name": "FRS 16",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS up to 50 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.6,
+"in": null,
+"name": "FRS 17",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS up to 50 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.625,
+"in": null,
+"name": "FRS 18",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS up to 50 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.65,
+"in": null,
+"name": "FRS 19",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS up to 50 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.675,
+"in": null,
+"name": "FRS 20",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS up to 50 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.7,
+"in": null,
+"name": "FRS 21",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS up to 50 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.725,
+"in": null,
+"name": "FRS 22",
+"descr": "Shared FRS/GMRS channel. FRS 2 W; GMRS up to 50 W",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.55,
+"in": 467.55,
+"name": "GMRS RP15",
+"descr": "GMRS repeater pair: listen on 462.550, transmit on 467.550. GMRS license; tone set by the repeater owner",
+"tx": "g",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.575,
+"in": 467.575,
+"name": "GMRS RP16",
+"descr": "GMRS repeater pair: listen on 462.575, transmit on 467.575. GMRS license; tone set by the repeater owner",
+"tx": "g",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.6,
+"in": 467.6,
+"name": "GMRS RP17",
+"descr": "GMRS repeater pair: listen on 462.600, transmit on 467.600. GMRS license; tone set by the repeater owner",
+"tx": "g",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.625,
+"in": 467.625,
+"name": "GMRS RP18",
+"descr": "GMRS repeater pair: listen on 462.625, transmit on 467.625. GMRS license; tone set by the repeater owner",
+"tx": "g",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.65,
+"in": 467.65,
+"name": "GMRS RP19",
+"descr": "GMRS repeater pair: listen on 462.650, transmit on 467.650. GMRS license; tone set by the repeater owner",
+"tx": "g",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.675,
+"in": 467.675,
+"name": "GMRS RP20",
+"descr": "GMRS repeater pair: listen on 462.675, transmit on 467.675. GMRS license; tone set by the repeater owner",
+"tx": "g",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.7,
+"in": 467.7,
+"name": "GMRS RP21",
+"descr": "GMRS repeater pair: listen on 462.700, transmit on 467.700. GMRS license; tone set by the repeater owner",
+"tx": "g",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "FRS / GMRS",
+"out": 462.725,
+"in": 467.725,
+"name": "GMRS RP22",
+"descr": "GMRS repeater pair: listen on 462.725, transmit on 467.725. GMRS license; tone set by the repeater owner",
+"tx": "g",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "MURS",
+"out": 151.82,
+"in": null,
+"name": "MURS 1",
+"descr": "Multi-Use Radio Service, 2 W, no license (11.25 kHz)",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "MURS",
+"out": 151.88,
+"in": null,
+"name": "MURS 2",
+"descr": "Multi-Use Radio Service, 2 W, no license (11.25 kHz)",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "MURS",
+"out": 151.94,
+"in": null,
+"name": "MURS 3",
+"descr": "Multi-Use Radio Service, 2 W, no license (11.25 kHz)",
+"tx": "n",
+"mode": "FMN",
+"tone": ""
+},
+{
+"plan": "MURS",
+"out": 154.57,
+"in": null,
+"name": "MURS 4",
+"descr": "Multi-Use Radio Service, 2 W, no license (20 kHz, 'Blue Dot')",
+"tx": "n",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "MURS",
+"out": 154.6,
+"in": null,
+"name": "MURS 5",
+"descr": "Multi-Use Radio Service, 2 W, no license (20 kHz, 'Green Dot')",
+"tx": "n",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Ham simplex calling",
+"out": 29.6,
+"in": null,
+"name": "10 call",
+"descr": "National simplex calling frequency, 10 m FM",
+"tx": "h",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Ham simplex calling",
+"out": 52.525,
+"in": null,
+"name": "6 call",
+"descr": "National simplex calling frequency, 6 m FM",
+"tx": "h",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Ham simplex calling",
+"out": 146.52,
+"in": null,
+"name": "2 call",
+"descr": "National simplex calling frequency, 2 m FM",
+"tx": "h",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Ham simplex calling",
+"out": 223.5,
+"in": null,
+"name": "1.25 call",
+"descr": "National simplex calling frequency, 1.25 m FM",
+"tx": "h",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Ham simplex calling",
+"out": 446.0,
+"in": null,
+"name": "70 call",
+"descr": "National simplex calling frequency, 70 cm FM",
+"tx": "h",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.25,
+"in": null,
+"name": "Ch 05A",
+"descr": "Port Operations / VTS (Seattle area)",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.3,
+"in": null,
+"name": "Ch 06",
+"descr": "Intership safety",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.35,
+"in": null,
+"name": "Ch 07A",
+"descr": "Commercial",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.4,
+"in": null,
+"name": "Ch 08",
+"descr": "Commercial, intership only",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.45,
+"in": null,
+"name": "Ch 09",
+"descr": "Boater calling, commercial and non-commercial",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.5,
+"in": null,
+"name": "Ch 10",
+"descr": "Commercial",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.55,
+"in": null,
+"name": "Ch 11",
+"descr": "Commercial; VTS in selected areas",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.6,
+"in": null,
+"name": "Ch 12",
+"descr": "Port operations; VTS in selected areas",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.65,
+"in": null,
+"name": "Ch 13",
+"descr": "Bridge-to-bridge navigation safety; ships over 20 m keep watch",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.7,
+"in": null,
+"name": "Ch 14",
+"descr": "Port operations; VTS in selected areas",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.75,
+"in": null,
+"name": "Ch 15",
+"descr": "Environmental, receive only",
+"tx": "l",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.8,
+"in": null,
+"name": "Ch 16",
+"descr": "DISTRESS, SAFETY AND CALLING. Coast Guard keeps watch",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.85,
+"in": null,
+"name": "Ch 17",
+"descr": "State and local government maritime control",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.9,
+"in": null,
+"name": "Ch 18A",
+"descr": "Commercial",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.95,
+"in": null,
+"name": "Ch 19A",
+"descr": "Commercial",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 161.6,
+"in": 157.0,
+"name": "Ch 20",
+"descr": "Port operations (duplex)",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.0,
+"in": null,
+"name": "Ch 20A",
+"descr": "Port operations",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.05,
+"in": null,
+"name": "Ch 21A",
+"descr": "US Coast Guard only",
+"tx": "l",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.1,
+"in": null,
+"name": "Ch 22A",
+"descr": "Coast Guard liaison and safety broadcasts (announced on 16)",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.15,
+"in": null,
+"name": "Ch 23A",
+"descr": "US Coast Guard only",
+"tx": "l",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 161.8,
+"in": 157.2,
+"name": "Ch 24",
+"descr": "Marine operator",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 161.85,
+"in": 157.25,
+"name": "Ch 25",
+"descr": "Marine operator",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 161.9,
+"in": 157.3,
+"name": "Ch 26",
+"descr": "Marine operator",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 161.95,
+"in": 157.35,
+"name": "Ch 27",
+"descr": "Marine operator",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 162.0,
+"in": 157.4,
+"name": "Ch 28",
+"descr": "Marine operator",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.275,
+"in": null,
+"name": "Ch 65A",
+"descr": "Port operations",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.325,
+"in": null,
+"name": "Ch 66A",
+"descr": "Port operations",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.375,
+"in": null,
+"name": "Ch 67",
+"descr": "Commercial, intership only",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.425,
+"in": null,
+"name": "Ch 68",
+"descr": "Non-commercial (recreational)",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.475,
+"in": null,
+"name": "Ch 69",
+"descr": "Non-commercial (recreational)",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.525,
+"in": null,
+"name": "Ch 70",
+"descr": "Digital Selective Calling only, no voice",
+"tx": "l",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.575,
+"in": null,
+"name": "Ch 71",
+"descr": "Non-commercial (recreational)",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.625,
+"in": null,
+"name": "Ch 72",
+"descr": "Non-commercial, intership only",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.675,
+"in": null,
+"name": "Ch 73",
+"descr": "Port operations",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.725,
+"in": null,
+"name": "Ch 74",
+"descr": "Port operations",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.875,
+"in": null,
+"name": "Ch 77",
+"descr": "Port operations, intership only",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.925,
+"in": null,
+"name": "Ch 78A",
+"descr": "Non-commercial (recreational)",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 156.975,
+"in": null,
+"name": "Ch 79A",
+"descr": "Commercial",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.025,
+"in": null,
+"name": "Ch 80A",
+"descr": "Commercial",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.075,
+"in": null,
+"name": "Ch 81A",
+"descr": "US Government, environmental protection",
+"tx": "l",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.125,
+"in": null,
+"name": "Ch 82A",
+"descr": "US Government only",
+"tx": "l",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.175,
+"in": null,
+"name": "Ch 83A",
+"descr": "US Coast Guard only",
+"tx": "l",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 161.825,
+"in": 157.225,
+"name": "Ch 84",
+"descr": "Marine operator",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 161.875,
+"in": 157.275,
+"name": "Ch 85",
+"descr": "Marine operator",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 161.925,
+"in": 157.325,
+"name": "Ch 86",
+"descr": "Marine operator",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.375,
+"in": null,
+"name": "Ch 87",
+"descr": "Marine operator",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+},
+{
+"plan": "Marine VHF",
+"out": 157.425,
+"in": null,
+"name": "Ch 88",
+"descr": "Commercial, intership only",
+"tx": "m",
+"mode": "FM",
+"tone": ""
+}
+]
+}

@@ -1,0 +1,14 @@
+# OCR batch 3 (2 Nov 2026, tracker LIB-08): everything still scanned after batches 1 and 2, mostly the Survivor Library.
+# About 140 hours at 16 jobs. Finished PDFs are skipped, and folders that don't exist are skipped, so run it night after
+# night until it says "nothing to do". After each night (or each week): manifest-check.py, pdfindex.py, one push
+# (Update Runbook, "After an OCR batch"). Don't run shelf-fetch.py or add manifest lines while it runs.
+survivor
+repair
+reference
+medical
+food
+security
+weather
+culture
+docs
+media

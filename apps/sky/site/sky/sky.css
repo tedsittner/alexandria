@@ -1,0 +1,124 @@
+/* Alexandria night sky. Same palette as the calculators' dark theme. */
+:root{
+  --bg:#121416; --surface:#1b1e22; --ink:#e8eaed; --muted:#9aa2ab; --line:#2d3238;
+  --tape:#e3b21f; --tape-ink:#121416; --tint:#3a3116; --focus:#f0c84a; --warn:#ff8a80; --ok:#6fcf8f;
+  --f-display:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:#000;color:var(--ink);font:15px/1.45 var(--f-body)}
+a{color:var(--tape)}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* top bar: one line so the chart keeps the height */
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px max(10px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--line)}
+.top .home{font:600 .72rem/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+.top .dot{color:var(--muted)}
+.top b{font:600 1rem/1 var(--f-display);margin-right:6px}
+#tabs{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+@media (max-width:760px){
+  .top .redbtn{order:1;margin-left:auto}
+  #tabs{order:2;flex:1 1 100%;flex-wrap:nowrap}
+  #tabs button{flex:1 1 auto;padding:9px 4px;font-size:.8rem}
+}
+#tabs button,.redbtn{font:600 .85rem/1 var(--f-display);padding:9px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+#tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.redbtn[aria-pressed="true"]{background:#7a0000;border-color:#c00;color:#fff}
+
+/* red light: everything below is turned into shades of red */
+#redlayer{position:fixed;inset:0;pointer-events:none;background:#f00;mix-blend-mode:multiply;display:none;z-index:50}
+html.red #redlayer{display:block}
+html.red body{filter:brightness(.75)}
+
+/* where and when strip on the table pages */
+.ww{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:10px max(12px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--line)}
+label{display:grid;gap:3px;font-size:.8rem;color:var(--muted)}
+input,select{min-width:0;font:500 .95rem/1.25 var(--f-num);padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+select{font-family:var(--f-body)}
+.mini{font:600 .8rem/1 var(--f-body);padding:8px 10px;border-radius:5px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+
+/* chart tab */
+.chart-tab{display:flex;gap:0;align-items:flex-start}
+#chartbox{position:relative;flex:none;background:#000;touch-action:none}
+#map{line-height:0}
+#map canvas{display:block}
+#celestial-form,#celestial-date{display:none!important}
+.maptools{position:absolute;right:6px;top:6px;display:grid;gap:6px;z-index:5}
+.maptools button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(27,30,34,.85);color:var(--ink);font:600 1.2rem/1 var(--f-body);cursor:pointer}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.sunup{position:absolute;left:8px;top:8px;right:56px;background:rgba(27,30,34,.88);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:.82rem;color:var(--ink);z-index:4}
+.card{position:absolute;left:8px;bottom:8px;max-width:min(340px,calc(100% - 16px));background:rgba(27,30,34,.95);border:1px solid var(--tape);border-radius:8px;padding:10px 12px;z-index:6;font-size:.86rem}
+.card h3{margin:0 30px 2px 0;font:600 1.05rem/1.2 var(--f-display)}
+.card .k{color:var(--muted);margin:0 0 6px}
+.card .x{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:1rem;line-height:1}
+.card .rows div{padding:2px 0}
+#ctl{flex:1;min-width:0;align-self:stretch;overflow-y:auto;padding:10px 12px 30px;display:grid;gap:12px;align-content:start;background:var(--bg);border-left:1px solid var(--line)}
+.grp{display:grid;gap:6px}
+.lbl{font-size:.8rem;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:5px}
+.hint{margin:0;font-size:.8rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{font:600 .8rem/1 var(--f-body);padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-width:40px}
+.chips button[aria-pressed="true"]{background:var(--tape);color:var(--tape-ink);border-color:var(--tape)}
+.toggles{display:grid;gap:4px}
+.chk{display:flex;gap:8px;align-items:center;font-size:.86rem;color:var(--ink);padding:3px 0}
+.chk input{width:18px;height:18px}
+details.ref{font-size:.84rem;color:var(--muted)}details.ref summary{cursor:pointer;font-weight:600;color:var(--ink)}
+details.ref p{margin:.5em 0}
+
+/* portrait: chart on top, controls below */
+@media (orientation:portrait){
+  .chart-tab{flex-direction:column;align-items:stretch}
+  #chartbox{align-self:center}
+  #ctl{border-left:0;border-top:1px solid var(--line)}
+}
+
+/* table pages */
+.page{max-width:900px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-left,0px)) 40px;display:grid;gap:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:10px}
+h2{font:600 1.15rem/1.2 var(--f-display);margin:0}
+.sub,.note{margin:0;font-size:.86rem;color:var(--muted);max-width:72ch}
+.warn{color:var(--warn)!important;font-weight:600}
+.ok{color:var(--ok)}
+.big{font:600 1.35rem/1.25 var(--f-num);font-variant-numeric:tabular-nums}
+.big small{font:600 .85rem/1 var(--f-body);color:var(--muted);margin-left:.35em}
+.rows{display:grid;gap:2px}
+.rows div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:4px 0;font-size:.9rem}
+.rows div:last-child{border-bottom:0}
+.rows b{font:600 .92rem/1.3 var(--f-num);font-variant-numeric:tabular-nums;text-align:right}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th{text-align:left;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+td.n{font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.dim td{color:var(--muted)}
+tr.now td{background:var(--tint)}
+.moonnow{grid-template-columns:auto 1fr;align-items:center}
+.moonnow canvas{width:120px;height:120px}
+.tag{display:inline-block;font:600 .72rem/1 var(--f-body);padding:3px 6px;border-radius:4px;background:var(--tint);color:var(--tape);margin-left:4px;white-space:nowrap}
+.tag.good{background:#173a24;color:var(--ok)}
+.tag.bad{background:#3a1717;color:var(--warn)}
+#mt-years{margin:2px 0}
+
+/* pointing at the sky: the chart fills the screen */
+.pointbtn{font:600 .9rem/1 var(--f-display);padding:12px;border-radius:6px;border:1px solid var(--tape);background:var(--tint);color:var(--tape);cursor:pointer;margin-top:4px;justify-self:start}
+.ptbar,.ptcross{display:none}
+body.pointing{overflow:hidden}
+body.pointing #chartbox{position:fixed;inset:0;width:100vw!important;height:100vh!important;z-index:40;overflow:hidden}
+body.pointing #map{position:absolute}
+body.pointing #sunup{display:none!important}
+body.pointing .ptcross{display:block;position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid rgba(227,178,31,.85);border-radius:50%;pointer-events:none;z-index:5}
+body.pointing .ptbar{display:grid;gap:6px;justify-items:center;position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:calc(100% - 110px);
+  background:rgba(27,30,34,.88);border:1px solid var(--line);border-radius:8px;padding:8px 12px;z-index:7;text-align:center;font-size:.9rem}
+#pt-read{font:600 .95rem/1.2 var(--f-num)}
+.ptc{color:var(--tape);font-weight:600}
+.ptc:empty{display:none}
+.ptbar .chips{justify-content:center;align-items:center}
+.w-gps{max-width:32ch}
+.ptbar{gap:4px!important;padding:6px 10px!important}
+.ptbar .chips button{padding:6px 8px;min-width:34px}
+.ptbar .btns{justify-content:center}

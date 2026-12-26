@@ -1,0 +1,55 @@
+# Alexandria - never commit
+
+# keys, certificates, credentials
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.csr
+*.srl
+id_rsa*
+id_ed25519*
+.aws/
+.ssh/
+alexandria-ca/
+ca-backup/
+.env
+*.env
+.env.*
+*.nmconnection
+*apikey*
+*passphrase*
+*Pass Phrase*
+
+# RadioReference and RepeaterBook data (terms forbid redistribution)
+radioreference*
+RB-chirp-*
+rr-wsdl*
+work/radioreference/
+
+# site-specific settings (site.example.env, with placeholders, is committed instead)
+site.local.env
+!site.example.env
+
+# library content and build products
+*.pdf
+*.zim
+*.pmtiles
+*.mbtiles
+*.epub
+*.osm.pbf
+*.gguf
+*.sqlite
+*.sqlite3
+*.tif
+*.jp2
+
+# clutter
+__pycache__/
+*.pyc
+*.log
+
+# build report rewritten by every catalog build
+catalog/unassigned.txt

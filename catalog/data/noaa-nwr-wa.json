@@ -1,0 +1,671 @@
+{
+ "source": "NOAA National Weather Service, NWR station listing and county coverage for Washington (weather.gov/nwr/stations?State=WA, weather.gov/nwr/county_coverage?State=WA)",
+ "current": "2026-10-31",
+ "stations": [
+  {
+   "call": "KAD93",
+   "site": "H Street - Blaine Area",
+   "mhz": "162.525",
+   "status": "NORMAL",
+   "wfo": "Seattle/Tacoma WA"
+  },
+  {
+   "call": "KEC91",
+   "site": "Astoria",
+   "mhz": "162.400",
+   "status": "NORMAL",
+   "wfo": "Portland OR"
+  },
+  {
+   "call": "KHB60",
+   "site": "Seattle",
+   "mhz": "162.550",
+   "status": "NORMAL",
+   "wfo": "Seattle/Tacoma WA"
+  },
+  {
+   "call": "KIG75",
+   "site": "Yakima",
+   "mhz": "162.550",
+   "status": "NORMAL",
+   "wfo": "Pendleton OR"
+  },
+  {
+   "call": "KIH36",
+   "site": "Neah Bay",
+   "mhz": "162.550",
+   "status": "NORMAL",
+   "wfo": "Seattle/Tacoma WA"
+  },
+  {
+   "call": "KXI27",
+   "site": "Forks",
+   "mhz": "162.425",
+   "status": "NORMAL",
+   "wfo": "Seattle/Tacoma WA"
+  },
+  {
+   "call": "KZZ73",
+   "site": "Dayton",
+   "mhz": "162.525",
+   "status": "NORMAL",
+   "wfo": "Pendleton OR"
+  },
+  {
+   "call": "WNG604",
+   "site": "Davis Peak",
+   "mhz": "162.525",
+   "status": "NORMAL",
+   "wfo": "Portland OR"
+  },
+  {
+   "call": "WWF49",
+   "site": "Okanogan",
+   "mhz": "162.525",
+   "status": "NORMAL",
+   "wfo": "Spokane WA"
+  },
+  {
+   "call": "WWF56",
+   "site": "Richland",
+   "mhz": "162.450",
+   "status": "NORMAL",
+   "wfo": "Pendleton OR"
+  },
+  {
+   "call": "WWG24",
+   "site": "Puget Sound Marine",
+   "mhz": "162.425",
+   "status": "NORMAL",
+   "wfo": "Seattle/Tacoma WA"
+  },
+  {
+   "call": "WWH27",
+   "site": "Plymouth",
+   "mhz": "162.425",
+   "status": "NORMAL",
+   "wfo": "Pendleton OR"
+  },
+  {
+   "call": "WXL86",
+   "site": "Spokane",
+   "mhz": "162.400",
+   "status": "NORMAL",
+   "wfo": "Spokane WA"
+  },
+  {
+   "call": "WXM48",
+   "site": "Wenatchee",
+   "mhz": "162.475",
+   "status": "NORMAL",
+   "wfo": "Spokane WA"
+  },
+  {
+   "call": "WXM62",
+   "site": "Capitol Peak",
+   "mhz": "162.475",
+   "status": "NORMAL",
+   "wfo": "Seattle/Tacoma WA"
+  },
+  {
+   "call": "WXN21",
+   "site": "Cle Elum",
+   "mhz": "162.400",
+   "status": "NORMAL",
+   "wfo": "Pendleton OR"
+  },
+  {
+   "call": "WZ2502",
+   "site": "Randle",
+   "mhz": "162.425",
+   "status": "NORMAL",
+   "wfo": "Seattle/Tacoma WA"
+  }
+ ],
+ "counties": [
+  {
+   "county": "Adams",
+   "part": "All",
+   "same": "053001",
+   "call": "WWF56",
+   "mhz": "162.450",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Asotin",
+   "part": "All",
+   "same": "053003",
+   "call": "WXK98",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Benton",
+   "part": "All",
+   "same": "053005",
+   "call": "WWF56",
+   "mhz": "162.450",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Chelan",
+   "part": "All",
+   "same": "053007",
+   "call": "WWF49",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Chelan",
+   "part": "All",
+   "same": "053007",
+   "call": "WXM48",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Clallam",
+   "part": "All",
+   "same": "053009",
+   "call": "KXI27",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Clallam",
+   "part": "All",
+   "same": "053009",
+   "call": "KIH36",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Clallam",
+   "part": "All",
+   "same": "053009",
+   "call": "WWG24",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Clark",
+   "part": "All",
+   "same": "053011",
+   "call": "WNG604",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Clark",
+   "part": "All",
+   "same": "053011",
+   "call": "KIG98",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Columbia",
+   "part": "All",
+   "same": "053013",
+   "call": "KZZ73",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Cowlitz",
+   "part": "All",
+   "same": "053015",
+   "call": "WNG604",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Cowlitz",
+   "part": "All",
+   "same": "053015",
+   "call": "KIG98",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Douglas",
+   "part": "All",
+   "same": "053017",
+   "call": "WWF49",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Douglas",
+   "part": "All",
+   "same": "053017",
+   "call": "WXM48",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Ferry",
+   "part": "All",
+   "same": "053019",
+   "call": "WWF49",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Franklin",
+   "part": "All",
+   "same": "053021",
+   "call": "WWF56",
+   "mhz": "162.450",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Garfield",
+   "part": "All",
+   "same": "053023",
+   "call": "KZZ73",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Garfield",
+   "part": "All",
+   "same": "053023",
+   "call": "WXK98",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Grant",
+   "part": "All",
+   "same": "053025",
+   "call": "WWF49",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Grant",
+   "part": "All",
+   "same": "053025",
+   "call": "WWF56",
+   "mhz": "162.450",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Grant",
+   "part": "All",
+   "same": "053025",
+   "call": "WXM48",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Grays Harbor",
+   "part": "All",
+   "same": "053027",
+   "call": "KEC91",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Grays Harbor",
+   "part": "All",
+   "same": "053027",
+   "call": "WXM62",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Grays Harbor",
+   "part": "All",
+   "same": "053027",
+   "call": "KXI27",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Island",
+   "part": "All",
+   "same": "053029",
+   "call": "WWG24",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Jefferson",
+   "part": "All",
+   "same": "053031",
+   "call": "KXI27",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Jefferson",
+   "part": "All",
+   "same": "053031",
+   "call": "KIH36",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Jefferson",
+   "part": "All",
+   "same": "053031",
+   "call": "WWG24",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "King",
+   "part": "All",
+   "same": "053033",
+   "call": "KHB60",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Kitsap",
+   "part": "All",
+   "same": "053035",
+   "call": "WWG24",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Kitsap",
+   "part": "All",
+   "same": "053035",
+   "call": "KHB60",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Kittitas",
+   "part": "All",
+   "same": "053037",
+   "call": "WXN21",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Kittitas",
+   "part": "All",
+   "same": "053037",
+   "call": "WXM48",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Kittitas",
+   "part": "All",
+   "same": "053037",
+   "call": "KIG75",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Klickitat",
+   "part": "All",
+   "same": "053039",
+   "call": "WWF56",
+   "mhz": "162.450",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Klickitat",
+   "part": "All",
+   "same": "053039",
+   "call": "WXM34",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Lewis",
+   "part": "All",
+   "same": "053041",
+   "call": "WXM62",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Lewis",
+   "part": "All",
+   "same": "053041",
+   "call": "WZ2502",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Lincoln",
+   "part": "All",
+   "same": "053043",
+   "call": "WWF49",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Lincoln",
+   "part": "All",
+   "same": "053043",
+   "call": "WXL86",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Mason",
+   "part": "All",
+   "same": "053045",
+   "call": "WXM62",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Mason",
+   "part": "All",
+   "same": "053045",
+   "call": "KHB60",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Okanogan",
+   "part": "All",
+   "same": "053047",
+   "call": "WWF49",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Pacific",
+   "part": "All",
+   "same": "053049",
+   "call": "KEC91",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Pacific",
+   "part": "All",
+   "same": "053049",
+   "call": "WXM62",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Pend Oreille",
+   "part": "All",
+   "same": "053051",
+   "call": "WXL86",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Pierce",
+   "part": "All",
+   "same": "053053",
+   "call": "WXM62",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Pierce",
+   "part": "All",
+   "same": "053053",
+   "call": "KHB60",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "San Juan",
+   "part": "All",
+   "same": "053055",
+   "call": "KAD93",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "San Juan",
+   "part": "All",
+   "same": "053055",
+   "call": "WWG24",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Skagit",
+   "part": "All",
+   "same": "053057",
+   "call": "WWG24",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Skamania",
+   "part": "All",
+   "same": "053059",
+   "call": "KIG98",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Skamania",
+   "part": "All",
+   "same": "053059",
+   "call": "WXM34",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Snohomish",
+   "part": "All",
+   "same": "053061",
+   "call": "WWG24",
+   "mhz": "162.425",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Snohomish",
+   "part": "All",
+   "same": "053061",
+   "call": "KHB60",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Spokane",
+   "part": "All",
+   "same": "053063",
+   "call": "WWG99",
+   "mhz": "162.500",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Spokane",
+   "part": "All",
+   "same": "053063",
+   "call": "WXL86",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Stevens",
+   "part": "All",
+   "same": "053065",
+   "call": "WXL86",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Thurston",
+   "part": "All",
+   "same": "053067",
+   "call": "WXM62",
+   "mhz": "162.475",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Wahkiakum",
+   "part": "All",
+   "same": "053069",
+   "call": "KEC91",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Walla Walla",
+   "part": "All",
+   "same": "053071",
+   "call": "WWF56",
+   "mhz": "162.450",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Walla Walla",
+   "part": "All",
+   "same": "053071",
+   "call": "WXL95",
+   "mhz": "162.400",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Whatcom",
+   "part": "All",
+   "same": "053073",
+   "call": "KAD93",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Whitman",
+   "part": "All",
+   "same": "053075",
+   "call": "KZZ73",
+   "mhz": "162.525",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Whitman",
+   "part": "All",
+   "same": "053075",
+   "call": "WXK98",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Yakima",
+   "part": "All",
+   "same": "053077",
+   "call": "WWF56",
+   "mhz": "162.450",
+   "status": "NORMAL"
+  },
+  {
+   "county": "Yakima",
+   "part": "All",
+   "same": "053077",
+   "call": "KIG75",
+   "mhz": "162.550",
+   "status": "NORMAL"
+  }
+ ]
+}

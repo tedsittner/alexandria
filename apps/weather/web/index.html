@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<script src="/assets/theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Alexandria · Our weather stations</title>
+<link rel="stylesheet" href="weather.css">
+</head>
+<body>
+<header class="top">
+  <a class="home" href="/">Alexandria</a><span class="dot">·</span><a class="home" href="/shelf/weather/">Weather</a><span class="dot">·</span><b>Our stations</b>
+  <nav id="stations" aria-label="Weather stations"></nav>
+  <span id="updated" class="hint"></span>
+</header>
+
+<main>
+  <p id="msg" class="msg" hidden></p>
+
+  <section id="current" class="current" hidden>
+    <div class="big card">
+      <div class="lbl">Outside</div>
+      <div class="temp"><span id="c-temp">–</span><span class="unit">°F</span></div>
+      <div id="c-feels" class="sub"></div>
+      <div id="c-hilo" class="sub"></div>
+    </div>
+    <div class="card wind">
+      <div class="lbl">Wind</div>
+      <div class="windrow">
+        <svg id="c-compass" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
+        <div><div class="val"><span id="c-wind">–</span> <span class="unit">mph</span></div>
+        <div id="c-wind2" class="sub"></div></div>
+      </div>
+    </div>
+    <div class="card"><div class="lbl">Pressure</div><div class="val"><span id="c-baro">–</span> <span class="unit">inHg</span></div><div id="c-trend" class="sub"></div></div>
+    <div class="card"><div class="lbl">Humidity</div><div class="val"><span id="c-hum">–</span><span class="unit">%</span></div><div id="c-dew" class="sub"></div></div>
+    <div class="card"><div class="lbl">Rain today</div><div class="val"><span id="c-rain">–</span> <span class="unit">in</span></div><div id="c-rain2" class="sub"></div></div>
+    <div class="card"><div class="lbl">Sun</div><div class="val"><span id="c-uv">–</span> <span class="unit">UV</span></div><div id="c-solar" class="sub"></div></div>
+    <div class="card"><div class="lbl">Indoors</div><div class="val"><span id="c-in">–</span><span class="unit">°F</span></div><div id="c-in2" class="sub"></div></div>
+    <div id="c-alerts" class="alerts"></div>
+  </section>
+
+  <section id="graphs" hidden>
+    <div class="bar">
+      <h2>History</h2>
+      <div id="ranges" class="chips">
+        <button type="button" data-h="24" aria-pressed="true">24 hours</button>
+        <button type="button" data-h="72">3 days</button>
+        <button type="button" data-h="168">7 days</button>
+        <button type="button" data-h="720">30 days</button>
+        <button type="button" data-h="8760">1 year</button>
+      </div>
+    </div>
+    <p class="hint">Tap or drag across a graph to read it.</p>
+    <div id="charts"></div>
+  </section>
+
+  <section id="dayssec" hidden>
+    <div class="bar">
+      <h2>Day by day</h2>
+      <div class="chips">
+        <a id="csv7" class="btn" href="#">Download 7 days (CSV)</a>
+        <a id="csv365" class="btn" href="#">Download 1 year (CSV)</a>
+      </div>
+    </div>
+    <div class="tablewrap"><table id="days"><thead><tr><th>Day</th><th>High</th><th>Low</th><th>Rain</th><th>Top gust</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <details class="setup">
+    <summary>Connecting a weather station</summary>
+    <p id="online" class="msg"></p>
+    <p>The library gets readings two ways. While it has internet, it reads our stations from ambientweather.net, including
+       their past history. With or without internet, any Ambient Weather console that the awnet app can set up
+       (WS-2902, WS-2000, WS-5000) can also send its readings straight here, which is what keeps the page going
+       when the internet is down.</p>
+    <ol>
+      <li>Open the <b>awnet</b> app and connect to the console.</li>
+      <li>Join the console to a WiFi network the library is on: the house WiFi while the library's Ethernet cable is plugged in,
+          or the library's own network, <b>Alexandria Library</b>.</li>
+      <li>Go through the screens to <b>Customized</b> (or Customized Server) and fill in:
+        <table class="kv">
+          <tr><td>Enable</td><td>On</td></tr>
+          <tr><td>Protocol</td><td>Ambient Weather</td></tr>
+          <tr><td>Server IP / Hostname</td><td><code>alexandria.lan</code></td></tr>
+          <tr><td>Path</td><td><code>/api/weather/report?</code> (keep the question mark)</td></tr>
+          <tr><td>Port</td><td><code>80</code></td></tr>
+          <tr><td>Upload interval</td><td><code>60</code> seconds</td></tr>
+        </table>
+      </li>
+      <li>Save. The station appears at the top of this page within a minute or two.</li>
+    </ol>
+    <p class="hint">If the console won't take a name, use the library's address instead: <code>10.42.0.1</code> on the library's own network.
+       On the house network the address changes, so the name is better there.
+       A console on the library's own network can't reach the internet, so it stops sending to ambientweather.net while it's there.</p>
+  </details>
+</main>
+<script src="weather.js"></script>
+</body>
+</html>

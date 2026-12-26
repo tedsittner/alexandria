@@ -1,0 +1,2 @@
+# The workbench line for /etc/fstab in WSL. Find the UUID with: sudo blkid
+UUID=REPLACE-WITH-YOUR-DRIVE-UUID  /mnt/workbench  ext4  noauto,nofail  0 0

@@ -1,0 +1,28 @@
+/* The separate apps in the November 2026 colors and fonts: Night sky (site/sky), the map (site/map) and the
+   weather stations page (/weather/, linked in by nginx). Only colors and fonts change; each app keeps its layout.
+   Both naming families the apps use are covered: the calculator family (--bg, --surface, --tape ...) and the
+   catalog's old one (--panel, --accent ...). The page that links this sets its group color in --tape and --accent. */
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-Regular.woff) format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-Bold.woff) format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-Italic.woff) format("woff"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Literata"; src: url(fonts/literata.woff) format("woff"); font-weight: 400 700; font-display: swap; }
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  --bg: #142233; --surface: #1b2c40; --panel: #1b2c40; --ink: #ece4d3; --ink2: #ddd5c4; --ink3: #c3bcae;
+  --muted: #9eabbb; --dim: #9eabbb; --faint: #7d8b9c; --line: #2b3f56;
+  --tape-ink: #142233; --focus: #ece4d3; --warn: #e2654f; --bad: #e2654f; --ok: #7cc28f;
+  --note: #1b2c40; --noteline: #2b3f56;
+  --f-display: "Literata", Georgia, serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-num: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --sans: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+body { -webkit-font-smoothing: antialiased; }
+/* Daylight (13 Nov 2026): the same palette as alx.css, turned on by data-theme="light" on <html> (assets/theme.js). */
+:root[data-theme="light"] {
+  --bg: #f4efe3; --surface: #fffdf8; --panel: #fffdf8; --ink: #142233; --ink2: #24303f; --ink3: #37465a;
+  --muted: #47586c; --dim: #47586c; --faint: #5c6b7d; --line: #d3c9b3;
+  --tape-ink: #fffdf8; --focus: #142233; --warn: #b23a24; --bad: #b23a24; --ok: #2a7541;
+  --note: #fffdf8; --noteline: #d3c9b3;
+  color-scheme: light;
+}

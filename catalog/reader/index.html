@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reader — Alexandria</title>
+<link rel="stylesheet" href="read.css">
+</head>
+<body data-theme="dark">
+<header id="bar">
+  <a id="back" href="/">&larr;&nbsp; Library</a>
+  <span id="title">Opening&hellip;</span>
+  <span class="tools">
+    <button type="button" id="b-toc" aria-controls="p-toc" aria-expanded="false" disabled>Contents</button>
+    <button type="button" id="b-find" aria-controls="p-find" aria-expanded="false" disabled>Find</button>
+    <button type="button" id="b-text" aria-controls="p-text" aria-expanded="false" aria-label="Text size and colours">Aa</button>
+  </span>
+</header>
+
+<main id="stage">
+  <p id="status">Opening the book&hellip;</p>
+</main>
+
+<footer id="foot">
+  <button type="button" id="prev" aria-label="Previous page" disabled>&lsaquo;</button>
+  <span id="where"><span id="chapter"></span><span id="pct"></span></span>
+  <input id="slider" type="range" min="0" max="1" step="any" value="0" aria-label="Position in book" disabled>
+  <button type="button" id="next" aria-label="Next page" disabled>&rsaquo;</button>
+</footer>
+
+<div id="shade" hidden></div>
+
+<aside class="panel" id="p-toc" hidden aria-label="Contents">
+  <div class="phead"><h2>Contents</h2><button type="button" class="close" aria-label="Close">&times;</button></div>
+  <nav id="toc"></nav>
+</aside>
+
+<aside class="panel" id="p-find" hidden aria-label="Find in book">
+  <div class="phead"><h2>Find in this book</h2><button type="button" class="close" aria-label="Close">&times;</button></div>
+  <form id="findform"><input id="q" type="search" placeholder="Word or phrase" autocomplete="off" enterkeyhint="search">
+    <button type="submit">Find</button></form>
+  <p id="findnote" class="pnote"></p>
+  <ol id="hits"></ol>
+</aside>
+
+<aside class="panel small" id="p-text" hidden aria-label="Text">
+  <div class="phead"><h2>Text</h2><button type="button" class="close" aria-label="Close">&times;</button></div>
+  <h3>Size</h3>
+  <div class="seg"><button type="button" id="smaller" aria-label="Smaller text">A&minus;</button><span id="size">100%</span><button type="button" id="bigger" aria-label="Larger text">A+</button></div>
+  <h3>Colours</h3>
+  <div class="seg" id="themes">
+    <button type="button" data-theme="dark">Dark</button>
+    <button type="button" data-theme="sepia">Sepia</button>
+    <button type="button" data-theme="light">Light</button>
+  </div>
+  <h3>Pages</h3>
+  <div class="seg" id="flows">
+    <button type="button" data-flow="paginated">Turn pages</button>
+    <button type="button" data-flow="scrolled">Scroll</button>
+  </div>
+  <p class="pnote" id="dl"></p>
+</aside>
+
+<script type="module" src="read.js"></script>
+</body>
+</html>

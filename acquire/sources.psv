@@ -1,0 +1,284 @@
+# Alexandria — source manifest
+# Pipe-delimited. Columns: id | kind | locator | category | notes
+#
+# kind:
+#   kiwix   locator = Kiwix book name; resolved to the CURRENT file via the
+#           live catalog, so this never goes stale as monthly builds roll over
+#   url     locator = direct URL
+#   manual  locator = page to visit; printed as a to-do, never fetched
+#
+# Comment out a line to skip it. Order does not matter.
+
+# A kiwix locator is name[:flavour]. A bare name whose title has several
+# flavours is REFUSED, not guessed -- the gap between mini and maxi can be
+# 100 GB. flavour may be a real one (nopic, maxi) or largest/smallest, which
+# is the honest shorthand where the builds differ trivially.
+# `make search Q=<term>` lists names, flavours and sizes.
+
+# ---- Core reference -------------------------------------------------------
+# wikipedia      | kiwix  | wikipedia_en_all:nopic              | reference | 52.7 GB. Complete article text, no images. maxi is 127 GB, mini is 14 GB.
+wikipedia-knots| kiwix  | wikipedia_en_knots:largest          | reference | 0.02 GB and genuinely useful
+wiktionary     | kiwix  | wiktionary_en_all                   | reference | 9.16 GB. Full dictionary with etymologies.
+wikibooks      | kiwix  | wikibooks_en_all:largest            | reference | 6.18 GB. Practical how-to books; take the illustrated build.
+# wikiversity deliberately skipped: course scaffolding, thin on reference.
+# ---- Gutenberg, by Library of Congress class ------------------------------
+# Taken as separate shelves rather than the single 221 GB gutenberg_en_all,
+# for three reasons: each shelf resumes independently if a download dies, the
+# class letter IS the category (free subject metadata the blob would throw
+# away), and a shelf can be dropped later without refetching the rest.
+# The shelves sum to ~224 GB, so this is the whole English library, sorted.
+# Never gutenberg_mul_all: 253 GB, every language.
+
+# Practical trades and sciences
+gutenberg-tech | kiwix  | gutenberg_en_lcc-t                  | repair    | 13.15 GB. T: Technology -- engineering, trades, manufacturing, crafts.
+gutenberg-ag   | kiwix  | gutenberg_en_lcc-s                  | food      | 4.53 GB. S: Agriculture -- farming, livestock, forestry, soil.
+gutenberg-med  | kiwix  | gutenberg_en_lcc-r                  | medical   | 2.02 GB. R: Medicine.
+gutenberg-mil  | kiwix  | gutenberg_en_lcc-u                  | shelter   | 1.29 GB. U: Military science -- field craft, logistics.
+gutenberg-nav  | kiwix  | gutenberg_en_lcc-v                  | reference | 1.37 GB. V: Naval science -- seamanship, navigation.
+gutenberg-sci  | kiwix  | gutenberg_en_lcc-q                  | science   | 17.72 GB. Q: Science -- maths, physics, chemistry, biology.
+
+# History, geography, society
+gutenberg-hist | kiwix  | gutenberg_en_lcc-d                  | history   | 40.25 GB. D: World history.
+gutenberg-us   | kiwix  | gutenberg_en_lcc-e                  | history   | 10.20 GB. E: History of the Americas.
+gutenberg-usloc| kiwix  | gutenberg_en_lcc-f                  | history   | 9.89 GB. F: Regional American history -- includes the Northwest.
+gutenberg-geo  | kiwix  | gutenberg_en_lcc-g                  | geography | 8.10 GB. G: Geography, anthropology, recreation, outdoor skills.
+gutenberg-archy| kiwix  | gutenberg_en_lcc-c                  | history   | 1.32 GB. C: Archaeology, genealogy, chronology.
+gutenberg-soc  | kiwix  | gutenberg_en_lcc-h                  | reference | 4.54 GB. H: Social sciences -- economics, sociology.
+gutenberg-pol  | kiwix  | gutenberg_en_lcc-j                  | reference | 0.46 GB. J: Political science.
+gutenberg-law  | kiwix  | gutenberg_en_lcc-k                  | reference | 0.25 GB. K: Law.
+
+# General reference, thought, teaching
+gutenberg-gen  | kiwix  | gutenberg_en_lcc-a                  | reference | 9.75 GB. A: General works -- encyclopedias, almanacs, periodicals.
+gutenberg-phil | kiwix  | gutenberg_en_lcc-b                  | reference | 6.37 GB. B: Philosophy, psychology, religion.
+gutenberg-edu  | kiwix  | gutenberg_en_lcc-l                  | reference | 0.63 GB. L: Education -- useful if anyone is teaching kids.
+gutenberg-bib  | kiwix  | gutenberg_en_lcc-z                  | reference | 2.69 GB. Z: Bibliography and library science.
+
+# Literature, arts, music -- morale matters in a long outage, and lcc-pz is
+# children's books. Comment any of these out if you would rather not carry them.
+gutenberg-lit-b| kiwix  | gutenberg_en_lcc-pr                 | culture   | 16.15 GB. PR: British literature.
+gutenberg-lit-a| kiwix  | gutenberg_en_lcc-ps                 | culture   | 16.02 GB. PS: American literature.
+gutenberg-kids | kiwix  | gutenberg_en_lcc-pz                 | culture   | 19.77 GB. PZ: Children's and juvenile fiction.
+gutenberg-lit-r| kiwix  | gutenberg_en_lcc-pq                 | culture   | 4.03 GB. PQ: Romance-language literature.
+gutenberg-lit-t| kiwix  | gutenberg_en_lcc-pn                 | culture   | 3.25 GB. PN: Literary history and criticism.
+gutenberg-arts | kiwix  | gutenberg_en_lcc-n                  | culture   | 22.75 GB. N: Fine arts -- the largest and most skippable shelf.
+gutenberg-music| kiwix  | gutenberg_en_lcc-m                  | culture   | 3.99 GB. M: Music and scores.
+gutenberg-lang | kiwix  | gutenberg_en_lcc-pe                 | reference | 0.79 GB. PE: English language and grammar.
+# The remaining small P shelves are non-English philology; skipped as
+# low-value here: p, pa, pb, pc, pd, pf, pg, ph, pj, pk, pl, pm, pt.
+
+# ---- Medical --------------------------------------------------------------
+wikimed        | kiwix  | wikipedia_en_medicine:maxi          | medical   | 1.86 GB. Take maxi -- images matter for medical reference.
+wikem          | kiwix  | wikem_en_all:largest                | medical   | 0.37 GB. Emergency medicine reference.
+medlineplus    | kiwix  | medlineplus.gov_en_all              | medical   | 1.94 GB. NLM consumer health -- conditions, drugs, tests.
+zimgit-med     | kiwix  | zimgit-medicine_en                  | medical   | 0.07 GB, single flavour
+
+# ---- Water, disaster, preparedness ---------------------------------------
+zimgit-water   | kiwix  | zimgit-water_en                     | water     | Community water pack; verify name resolves
+zimgit-disaster| kiwix  | zimgit-post-disaster_en             | shelter   | Community post-disaster pack; verify name resolves
+readygov       | kiwix  | ready.gov_en_all                    | shelter   | US emergency preparedness
+
+# ---- Repair, power, building ---------------------------------------------
+ifixit         | kiwix  | ifixit_en_all                       | repair    | 3.6 GB. Electronics and appliance teardowns.
+appropedia     | kiwix  | appropedia_en_all                   | power     | 0.58 GB. Appropriate technology, off-grid, small-scale builds.
+energypedia    | kiwix  | energypedia_en_all:largest          | power     | 0.80 GB. Off-grid and small-scale energy systems.
+
+# ---- Food -----------------------------------------------------------------
+basedcooking   | kiwix  | based.cooking_en_all                | food      | Small, plain recipes with no narrative
+
+# ---- Maps -----------------------------------------------------------------
+osm-wa         | url    | https://download.geofabrik.de/north-america/us/washington-latest.osm.pbf | maps | OSM extract for Washington; input to tile generation
+osm-wa-md5     | url    | https://download.geofabrik.de/north-america/us/washington-latest.osm.pbf.md5 | maps | Checksum sidecar
+
+# ---- Needs a human --------------------------------------------------------
+usgs-topo      | manual | https://ngmdb.usgs.gov/topoview/                | maps    | Select the quads you want, bulk export GeoPDF
+# noaa-charts (manual) superseded by noaa-enc-wa: the state bulk zip downloads directly.
+fieldmanuals   | manual | https://archive.org/details/militarymanuals  | repair  | Pick deliberately; most of this collection is noise
+
+# ===========================================================================
+# PHASE 2 — items from the shelf list that can be collected automatically.
+# Already-acquired sources are skipped on re-run, so adding here is safe.
+#
+# The kiwix names below are NOT yet confirmed. Run `make search Q=<term>`
+# for each, then replace the placeholder with the real name:flavour.
+# ===========================================================================
+
+# ---- Kiwix: confirm each name with `make search` before enabling ----------
+# ---- Stack Exchange: 171 sites exist; these are the practical ones -------
+# Answers to problems real people actually hit, which is a different and
+# often better thing than an encyclopedia article on the same subject.
+se-ham         | kiwix | ham.stackexchange.com_en_all           | comms   | 0.08 GB. Amateur Radio. The first and only source on the Comms shelf.
+se-diy         | kiwix | diy.stackexchange.com_en_all           | shelter | 2.09 GB. Home Improvement -- plumbing, framing, wiring, roofing.
+se-electronics | kiwix | electronics.stackexchange.com_en_all   | repair  | 4.26 GB. Circuits, components, diagnosis, repair.
+se-mechanics   | kiwix | mechanics.stackexchange.com_en_all     | repair  | 0.34 GB. Motor Vehicle Mechanics -- the fleet.
+se-woodworking | kiwix | woodworking.stackexchange.com_en_all   | repair  | 0.11 GB. Joinery, tools, finishes.
+se-engineering | kiwix | engineering.stackexchange.com_en_all   | repair  | 0.26 GB. Structural, mechanical, materials.
+se-gardening   | kiwix | gardening.stackexchange.com_en_all     | food    | 0.93 GB. Gardening & Landscaping -- soil, pests, propagation.
+se-cooking     | kiwix | cooking.stackexchange.com_en_all       | food    | 0.24 GB. Seasoned Advice -- technique and substitution.
+se-homebrew    | kiwix | homebrew.stackexchange.com_en_all      | food    | 0.04 GB. Fermentation and preservation.
+se-pets        | kiwix | pets.stackexchange.com_en_all          | food    | 0.09 GB. Animal husbandry and health.
+se-outdoors    | kiwix | outdoors.stackexchange.com_en_all      | shelter | 0.14 GB. The Great Outdoors -- shelter, fire, navigation, weather.
+se-sustain     | kiwix | sustainability.stackexchange.com_en_all| power   | 0.03 GB. Sustainable Living -- off-grid practicalities.
+se-rpi         | kiwix | raspberrypi.stackexchange.com_en_all   | power   | 0.30 GB. The machine serving this library. Keep it.
+se-unix        | kiwix | unix.stackexchange.com_en_all          | power   | 1.32 GB. Unix & Linux -- fixing the Pi with no internet to search.
+se-medical     | kiwix | medicalsciences.stackexchange.com_en_all | medical | 0.06 GB. Medical Sciences.
+se-astronomy   | kiwix | astronomy.stackexchange.com_en_all     | maps    | 0.20 GB. Navigation by sky when nothing electronic works.
+
+# Optional science tier, ~10 GB. Uncomment what earns its place.
+#se-chemistry  | kiwix | chemistry.stackexchange.com_en_all     | science | 0.42 GB.
+#se-biology    | kiwix | biology.stackexchange.com_en_all       | science | 0.43 GB.
+#se-physics    | kiwix | physics.stackexchange.com_en_all       | science | 1.84 GB.
+#se-earth      | kiwix | earthscience.stackexchange.com_en_all  | science | 0.13 GB.
+#se-math       | kiwix | math.stackexchange.com_en_all          | science | 7.42 GB. Large.
+#se-gis        | kiwix | gis.stackexchange.com_en_all           | maps    | 2.14 GB. Useful when building map tiles.
+#se-security   | kiwix | security.stackexchange.com_en_all      | reference | 0.44 GB.
+#se-law        | kiwix | law.stackexchange.com_en_all           | reference | 0.19 GB.
+#wp-simple     | kiwix | wikipedia_en-simple_all:maxi | reference | 3.1 GB. Plain-language articles -- faster under stress, better for kids.
+#wikisource    | kiwix | NAME:FLAVOUR                 | reference | ~10 GB. Primary documents: treaties, statutes, old field manuals in full. run: make search Q=wikisource
+#wikivoyage    | kiwix | NAME:FLAVOUR                 | geography | ~8 GB. run: make search Q=wikivoyage
+# openstax: not in the Kiwix catalogue under any name. Dropped.
+#wikihow       | kiwix | NAME:FLAVOUR                 | repair    | ~25 GB. Frozen 2023 build; licence is non-commercial. run: make search Q=wikihow
+#schools       | kiwix | NAME:FLAVOUR                 | reference | ~10 GB. Wikipedia for Schools. run: make search Q=schools
+
+# ---- Direct downloads: URL verified --------------------------------------
+noaa-enc-wa    | url   | https://charts.noaa.gov/ENCs/WA_ENCs.zip | maps | Washington ENC charts, official bulk zip. Covers Marine Areas 8-1, 8-2, 9, 10.
+noaa-enc-cat   | url   | https://charts.noaa.gov/ENCs/WA_ENCProdCat_19115.xml | maps | Catalogue for the above -- which chart covers what.
+
+# ---- Needs a small scraper, not a single URL -----------------------------
+# hesperian: ~450 section PDFs per book under version-dated paths
+#   (hesperian.org/wp-content/uploads/pdf/en_wtnd_2025/...). The publisher
+#   warns the paths change on revision, so this needs a fetch-and-follow
+#   script rather than a fixed list.
+# usgs-topo: topoView has an API; a bounding box around your own area
+#   keeps it to a couple of GB instead of 25.
+# osmand:   download.osmand.net serves .obf.zip by filename, but the US
+#   state names were not confirmed -- check the list page first.
+
+# --- added 2026-10-22: batch 1 ---
+wikipedia-maxi  | kiwix | wikipedia_en_all:maxi         | reference | replaces wikipedia (nopic) once verified
+wikipedia-simple| kiwix | wikipedia_en-simple_all:maxi  | reference | plain-language articles
+wikisource      | kiwix | wikisource_en_all:maxi        | reference | primary documents
+wikivoyage      | kiwix | wikivoyage_en_all:maxi        | geography | travel guides
+lt-bio          | kiwix | libretexts.org_en_bio:mini    | science   | LibreTexts Biology
+lt-chem         | kiwix | libretexts.org_en_chem:mini   | science   | LibreTexts Chemistry
+lt-phys         | kiwix | libretexts.org_en_phys:mini   | science   | LibreTexts Physics
+lt-math         | kiwix | libretexts.org_en_math:mini   | science   | LibreTexts Mathematics
+lt-geo          | kiwix | libretexts.org_en_geo:mini    | science   | LibreTexts Geosciences
+lt-eng          | kiwix | libretexts.org_en_eng:mini    | repair    | LibreTexts Engineering
+lt-med          | kiwix | libretexts.org_en_med:mini    | medical   | LibreTexts Medicine
+lt-human        | kiwix | libretexts.org_en_human:mini  | culture   | LibreTexts Humanities
+lt-biz          | kiwix | libretexts.org_en_biz:mini    | reference | LibreTexts Business
+lt-k12          | kiwix | libretexts.org_en_k12:mini    | reference | LibreTexts K-12 Education
+
+# --- added 2026-10-22: batch 2 ---
+crashcourse     | kiwix | crashcourse_en_all:mini           | science   | video courses, high-school level
+khan            | kiwix | khanacademy_en_all:mini           | science   | US curriculum video library
+ted-all         | kiwix | ted_mul_all:mini                  | culture   | every TED talk, multilingual subtitles
+vikidia         | kiwix | vikidia_en_all:maxi               | reference | children's encyclopedia, ages 8-13
+lt-socialsci    | kiwix | libretexts.org_en_socialsci:mini  | reference | LibreTexts Social Sciences
+lt-stats        | kiwix | libretexts.org_en_stats:mini      | science   | LibreTexts Statistics
+lt-workforce    | kiwix | libretexts.org_en_workforce:mini  | repair    | LibreTexts Workforce (trades)
+
+# --- added 2026-10-22: batch 3 (DailyMed full release, Sep 2026; MD5s on the download page) ---
+dm-rx1     | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_rx_part1.zip | medical | DailyMed Rx labels 1/6
+dm-rx2     | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_rx_part2.zip | medical | DailyMed Rx labels 2/6
+dm-rx3     | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_rx_part3.zip | medical | DailyMed Rx labels 3/6
+dm-rx4     | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_rx_part4.zip | medical | DailyMed Rx labels 4/6
+dm-rx5     | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_rx_part5.zip | medical | DailyMed Rx labels 5/6
+dm-rx6     | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_rx_part6.zip | medical | DailyMed Rx labels 6/6
+dm-animal  | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_animal.zip         | medical | DailyMed veterinary labels
+
+# --- added 2026-10-22: batch 3b (DailyMed OTC labels, Sep 2026 full release) ---
+dm-otc1    | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part1.zip | medical | DailyMed OTC labels 1/12
+dm-otc2    | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part2.zip | medical | DailyMed OTC labels 2/12
+dm-otc3    | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part3.zip | medical | DailyMed OTC labels 3/12
+dm-otc4    | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part4.zip | medical | DailyMed OTC labels 4/12
+dm-otc5    | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part5.zip | medical | DailyMed OTC labels 5/12
+dm-otc6    | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part6.zip | medical | DailyMed OTC labels 6/12
+dm-otc7    | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part7.zip | medical | DailyMed OTC labels 7/12
+dm-otc8    | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part8.zip | medical | DailyMed OTC labels 8/12
+dm-otc9    | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part9.zip | medical | DailyMed OTC labels 9/12
+dm-otc10   | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part10.zip | medical | DailyMed OTC labels 10/12
+dm-otc11   | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part11.zip | medical | DailyMed OTC labels 11/12
+dm-otc12   | url | https://dailymed-data.nlm.nih.gov/public-release-files/dm_spl_release_human_otc_part12.zip | medical | DailyMed OTC labels 12/12
+
+# --- added 2026-10-23: batch 4 ---
+uscode       | url | https://uscode.house.gov/download/releasepoints/us/pl/119/120/xml_uscAll@119-120.zip | reference | US Code, all titles, through PL 119-120
+ecfr-7       | url | https://www.govinfo.gov/bulkdata/ECFR/title-7/ECFR-title7.xml | reference | eCFR title 7
+ecfr-9       | url | https://www.govinfo.gov/bulkdata/ECFR/title-9/ECFR-title9.xml | reference | eCFR title 9
+ecfr-14      | url | https://www.govinfo.gov/bulkdata/ECFR/title-14/ECFR-title14.xml | reference | eCFR title 14
+ecfr-21      | url | https://www.govinfo.gov/bulkdata/ECFR/title-21/ECFR-title21.xml | reference | eCFR title 21
+ecfr-29      | url | https://www.govinfo.gov/bulkdata/ECFR/title-29/ECFR-title29.xml | reference | eCFR title 29
+ecfr-33      | url | https://www.govinfo.gov/bulkdata/ECFR/title-33/ECFR-title33.xml | reference | eCFR title 33
+ecfr-36      | url | https://www.govinfo.gov/bulkdata/ECFR/title-36/ECFR-title36.xml | reference | eCFR title 36
+ecfr-40      | url | https://www.govinfo.gov/bulkdata/ECFR/title-40/ECFR-title40.xml | reference | eCFR title 40
+ecfr-46      | url | https://www.govinfo.gov/bulkdata/ECFR/title-46/ECFR-title46.xml | reference | eCFR title 46
+ecfr-47      | url | https://www.govinfo.gov/bulkdata/ECFR/title-47/ECFR-title47.xml | reference | eCFR title 47
+ecfr-49      | url | https://www.govinfo.gov/bulkdata/ECFR/title-49/ECFR-title49.xml | reference | eCFR title 49
+ecfr-50      | url | https://www.govinfo.gov/bulkdata/ECFR/title-50/ECFR-title50.xml | reference | eCFR title 50
+wikihow      | url | https://download.kiwix.org/archive/zim/wikihow/wikihow_en_maxi_2023-03.zim | reference | wikiHow, frozen 2023 build, non-commercial licence
+# batch 5 — small PDFs, filed under reference for now; re-sort by subject at the catalog stage
+rainwater-tx  | url | https://www.twdb.texas.gov/publications/brochures/conservation/doc/RainwaterHarvestingManual_3rdedition.pdf | reference | Texas Manual on Rainwater Harvesting, 3rd ed
+epa-disinfect | url | https://www.epa.gov/sites/default/files/2017-09/documents/emergency_disinfection_of_drinking_water_sept2017.pdf | reference | EPA emergency disinfection of drinking water
+pi-docs       | url | https://github.com/raspberrypi/documentation/archive/refs/heads/master.zip | reference | Raspberry Pi documentation source (saves as master.zip)
+debian-ref    | url | https://www.debian.org/doc/manuals/debian-reference/debian-reference.en.pdf | reference | Debian Reference
+# batch 5b — water, freeze, ICS, WSU; filed under reference, re-sort at catalog stage
+haulwater-skagit  | url | https://www.skagitcounty.net/HealthEnvironmental/Documents/Truck%20Transport%20of%20Water.pdf | reference | Skagit County Health, truck transport of potable water
+cistern-disinfect | url | https://www.greenecophoh.gov/platform/cms/Environmental%20Health%20Documents/Water/Cistern%20Disinfection%20Fact%20Sheet%202025.pdf | reference | Cistern disinfection fact sheet (Greene Co. OH health)
+cistern-clean     | url | https://greenecophoh.gov/platform/cms/Environmental%20Health%20Documents/Water/Procedures%20for%20Cleaning%20Cisterns.pdf | reference | Procedures for cleaning cisterns (Greene Co. OH health)
+freeze-tamu       | url | https://texashelp.tamu.edu/wp-content/uploads/2016/02/winter-storms-frozen-pipes.pdf | reference | Texas A&M AgriLife, frozen pipes
+ics-forms         | url | https://training.fema.gov/emiweb/is/icsresource/assets/nims%20ics%20forms%20booklet.v3.pdf | reference | FEMA NIMS ICS Forms Booklet v3
+ecy-rainwater     | url | https://www.clallamcountywa.gov/DocumentCenter/View/6096/Department-of-Ecology-Rainwater-Collection-Fact-Sheet-PDF | reference | WA Ecology rainwater collection fact sheet
+wsu-drought       | url | https://wpcdn.web.wsu.edu/extension/uploads/sites/34/Drought-Tolerant-Plants-for-the-Columbia-Basin1.pdf | reference | WSU Extension, drought-tolerant plants for the Columbia Basin
+doh-emergwater    | url | https://wpcdn.web.wsu.edu/wp-extension/uploads/sites/2057/2021/03/DOH-PUB-331-115-Drinking-Water-for-Emergency-Use.pdf | reference | WA DOH 331-115 Drinking Water for Emergency Use
+# batch 5c — log home, Pi OS image, OsmAnd
+fpl-loghome         | url | https://research.fs.usda.gov/download/treesearch/56597.pdf | reference | USDA FPL, Protecting Log Homes from Decay and Insects (Lebow 2018)
+fpl-logcabin        | url | https://research.fs.usda.gov/download/treesearch/5889.pdf | reference | USDA FPL-GTR-11, Protecting Log Cabins from Decay (1977)
+permachink-borates  | url | https://www.permachink.com/wp-content/uploads/2025/08/HowToApplyBorates_TT.pdf | reference | Perma-Chink, how to apply borate treatments
+pi-os-lite          | url | https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-10-06/2026-10-06-raspios-trixie-arm64-lite.img.xz | reference | Raspberry Pi OS Lite 64-bit, 2026-10-06 (Trixie), 550 MB
+pi-os-lite-sha      | url | https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-10-06/2026-10-06-raspios-trixie-arm64-lite.img.xz.sha256 | reference | checksum for the Pi OS image
+osmand-wa-public    | url | https://osmand.net/uploads/padus-maps/Us_washington_padus_northamerica_2.obf.zip | maps | OsmAnd public-lands overlay, Washington (PAD-US)
+# batch 5d — Practical Action, WSU, livestock, WDFW
+practical-action  | url | https://rachel.worldpossible.org/zipped-modules/en-practical_action.zip | reference | Practical Action technical library as a RACHEL module, 1.1 GB HTML
+wsu-veg-wa        | url | https://wpcdn.web.wsu.edu/wp-extension/uploads/sites/2060/2021/06/Vegetable-Gardening-in-Washington-State.pdf | reference | WSU, Vegetable Gardening in Washington State
+wsu-garden-index  | url | https://wpcdn.web.wsu.edu/extension/uploads/sites/29/2026/01/TS2-Gardening-Publications_Jan-2026-4.pdf | reference | WSU Master Gardener index of gardening publications, Jan 2026
+wdfw-02514        | url | https://wdfw.wa.gov/sites/default/files/publications/02514/wdfw02514.pdf | reference | WDFW publication 02514 (fish identification)
+# batch 5f — Victron system manuals
+victron-wiring    | url | https://www.victronenergy.com/upload/documents/Wiring-Unlimited-EN.pdf | reference | Victron, Wiring Unlimited (cable, fuse and busbar sizing)
+victron-cerbo     | url | https://www.victronenergy.com/upload/documents/Cerbo_GX/140558-Ekrano_GX__Cerbo_GX__Nucleo_GX_Manual-pdf-en.pdf | reference | Victron Cerbo GX manual
+victron-multiplus | url | https://www.victronenergy.com/upload/documents/MultiPlus-II_120V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf | reference | Victron MultiPlus-II 120V manual
+victron-mppt      | url | https://www.victronenergy.com/upload/documents/Manual_SmartSolar_MPPT_150-70_up_to_250-100_VE.Can/29694-MPPT_solar_charger_manual-pdf-en.pdf | reference | Victron SmartSolar MPPT VE.Can 150/70 to 250/100 manual
+victron-shunt     | url | https://www.victronenergy.com/upload/documents/SmartShunt/9172-Manual_BMV_and_SmartShunt-pdf-en.pdf | reference | Victron BMV and SmartShunt manual
+victron-gxtank    | url | https://www.victronenergy.com/upload/documents/GX_Tank_140/GX_Tank_140-en.pdf | reference | Victron GX Tank 140 manual
+# batch 5g — Victron firmware and tools
+venus-cerbo-sd      | url | https://updates.victronenergy.com/feeds/venus/release/images/einstein/venus-install-sdcard-einstein-20261022164917-v3.85.img.zip | reference | Venus OS v3.85 for Cerbo GX, SD-card install image (rebuild from scratch)
+venus-cerbo-swu     | url | https://updates.victronenergy.com/feeds/venus/release/images/einstein/venus-swu-einstein-20261022164917-v3.85.swu | reference | Venus OS v3.85 for Cerbo GX, update file for USB or SD
+victronconnect-win  | url | https://updates.victronenergy.com/feeds/VictronConnect/windows/w10/VictronConnectInstaller.exe | reference | VictronConnect 6.43 Windows installer, bundles MPPT and SmartShunt firmware
+# batch 5h — comms
+part97            | url | https://www.govinfo.gov/content/pkg/CFR-2025-title47-vol5/pdf/CFR-2025-title47-vol5-part97.pdf | reference | FCC Part 97 Amateur Radio Service, official annual CFR edition
+nifog             | url | https://www.cisa.gov/sites/default/files/2023-02/NIFOG%202.01%20508%20FINAL.pdf | reference | CISA National Interoperability Field Operations Guide 2.01
+auxfog            | url | https://www.cisa.gov/sites/default/files/publications/AUXFOG%20June%202016%20-%20508%20Reviewed%20-%20Final%20(2-16-17).pdf | reference | CISA Auxiliary Communications Field Operations Guide (amateur radio in emergencies)
+# batch 5i — Morse and digital-mode software, band charts
+fldigi-win        | url | http://www.w1hkj.org/files/fldigi/fldigi-4.2.13_setup.exe | reference | fldigi 4.2.13 Windows installer (CW and digital-mode decoder)
+fldigi-src        | url | http://www.w1hkj.org/files/fldigi/fldigi-4.2.13.tar.gz | reference | fldigi 4.2.13 source, builds on the Pi
+flmsg-win         | url | http://www.w1hkj.org/files/flmsg/flmsg-4.0.24_setup.exe | reference | flmsg 4.0.24 Windows installer (ICS forms over radio)
+flmsg-src         | url | http://www.w1hkj.org/files/flmsg/flmsg-4.0.24.tar.gz | reference | flmsg 4.0.24 source
+arrl-bands-color  | url | https://www.arrl.org/files/file/Regulatory/Band%20Chart/Hambands4_Color_11x8_5.pdf | reference | ARRL US amateur bands chart, color
+arrl-bands-gray   | url | https://www.arrl.org/files/file/Regulatory/Band%20Chart/Hambands4_Grayscale_11x8_5.pdf | reference | ARRL US amateur bands chart, grayscale for printing
+# batch 5j — fire research, livestock, seed saving
+nist-tn1661       | url | https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1661.pdf | reference | NIST TN 1661, Report on Residential Fireground Field Experiments (crew size)
+nist-tn1797       | url | https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.1797.pdf | reference | NIST TN 1797, Report on High-Rise Fireground Field Experiments
+usfa-fatal-2024   | url | https://www.usfa.fema.gov/downloads/pdf/publications/firefighter-fatalities-2024.pdf | reference | USFA Firefighter Fatalities in the United States, 2024
+fao-poultry       | url | https://www.fao.org/3/y5169e/y5169e.pdf | reference | FAO Small-scale poultry production (2004)
+wsu-seed-binder   | url | https://wpcdn.web.wsu.edu/extension/uploads/sites/43/2024/04/01-FULL-BINDER.pdf | reference | WSU Extension, A Step-by-Step Guide to Saving Seeds
+nist-tn1629       | url | https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1629.pdf | reference | NIST TN 1629, Fire fighting tactics under wind-driven conditions: 7-story building experiments
+nist-tn1618       | url | https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1618.pdf | reference | NIST TN 1618, Fire fighting tactics under wind-driven conditions: laboratory experiments
+usfa-fatal-2023   | url | https://www.usfa.fema.gov/downloads/pdf/publications/firefighter-fatalities-2023.pdf | reference | USFA Firefighter Fatalities in the United States, 2023
+# batch 5k — Pi software, map viewer, hunting and shellfish
+kiwix-tools-arm64    | url | https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-aarch64.tar.gz | reference | kiwix-serve and tools, latest static build for the Pi (64-bit ARM)
+maplibre-js          | url | https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js | reference | MapLibre GL JS, offline map viewer
+maplibre-css         | url | https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css | reference | MapLibre GL stylesheet
+pmtiles-js           | url | https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js | reference | PMTiles reader for MapLibre (serves the imagery files)
+wdfw-biggame-2026    | url | https://wdfw.wa.gov/sites/default/files/publications/02706/wdfw02706.pdf | reference | WDFW 2026 Big Game Hunting Seasons and Rules
+wdfw-gamebird-2026   | url | https://wdfw.wa.gov/sites/default/files/publications/02729/wdfw02729.pdf | reference | WDFW 2026 Game Bird and Small Game Hunting Regulations
+doh-shellfish-332059 | url | https://doh.wa.gov/sites/default/files/legacy/Documents/Pubs/332-059.pdf | reference | WA DOH shellfish safety publication 332-059
+doh-shellfish-sf2012 | url | https://doh.wa.gov/sites/default/files/legacy/Documents/1500/EH-SF2012.pdf | reference | WA DOH recreational shellfish fact sheet EH-SF2012

@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alexandria Morse Code</title>
+<style>
+/* Layout: one column instrument in the Alexandria calculator family — signal strip header, tool tabs, shared sound settings, one panel per tool. */
+:root{
+  --bg:#f1f3f4; --surface:#ffffff; --ink:#1a1d21; --muted:#5b636b; --line:#d6dbe0;
+  --tape:#f2c230; --tape-ink:#1a1d21; --tint:#fcf1c8; --focus:#8a5d00; --flash:#ffffff; --lamp-off:#000000; --ok:#1f7a3f; --bad:#b3261e;
+  --f-display:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121416; --surface:#1b1e22; --ink:#e8eaed; --muted:#9aa2ab; --line:#2d3238;
+  --tape:#e3b21f; --tape-ink:#121416; --tint:#3a3116; --focus:#f0c84a; --ok:#6fcf8f; --bad:#ff8a80; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#121416; --surface:#1b1e22; --ink:#e8eaed; --muted:#9aa2ab; --line:#2d3238;
+  --tape:#e3b21f; --tape-ink:#121416; --tint:#3a3116; --focus:#f0c84a; --ok:#6fcf8f; --bad:#ff8a80; color-scheme:dark }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:16px}
+header{display:grid;gap:10px}
+.kicker{font:600 .72rem/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font:600 2rem/1.05 var(--f-display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:62ch}
+.strip{background:var(--tape);border-radius:3px;padding:8px 10px;display:flex;align-items:center;gap:3px;overflow:hidden;height:26px}
+.strip i{display:block;height:6px;background:var(--tape-ink);border-radius:1px;flex:none}
+.strip i.d{width:6px}.strip i.h{width:18px}.strip b{display:block;width:12px;flex:none}.strip s{display:block;width:26px;flex:none}
+
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+nav button{font:600 .9rem/1 var(--f-display);padding:11px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+nav button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (max-width:460px){nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:12px}
+.label{font:600 .72rem/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px}
+.settings label{display:grid;gap:4px;font-size:.84rem;color:var(--muted)}
+.settings output{font:600 .95rem/1 var(--f-num);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--focus)}
+textarea,input[type=text]{width:100%;min-width:0;font:500 1.05rem/1.4 var(--f-num);padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+textarea{resize:vertical;min-height:4.5em}
+.code{font:500 1.05rem/1.7 var(--f-num);overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:3em;letter-spacing:.04em}
+.code span.on{background:var(--tape);color:var(--tape-ink);border-radius:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.btn{font:600 .9rem/1 var(--f-body);padding:11px 14px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.check{display:flex;gap:6px;align-items:center;font-size:.88rem;color:var(--muted)}
+.note{margin:0;font-size:.84rem;color:var(--muted);max-width:66ch}
+.note.warn{color:var(--ink);font-weight:600}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+.key{user-select:none;-webkit-user-select:none;touch-action:none;height:140px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);
+  font:600 1.1rem/1 var(--f-display);letter-spacing:.08em;color:var(--ink);cursor:pointer}
+.key.down{background:var(--tape);color:var(--tape-ink);border-color:var(--tape)}
+.decoded{font:500 1.3rem/1.5 var(--f-num);min-height:2.2em;overflow-wrap:anywhere}
+.pending{font:500 1.1rem/1 var(--f-num);color:var(--muted);min-height:1.2em}
+.meter{height:10px;border-radius:5px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--tape)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.88rem;color:var(--muted)}
+.stats b{font:600 .95rem/1 var(--f-num);color:var(--ink)}
+canvas{width:100%;height:90px;display:block;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+
+.chart{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.cell{all:unset;cursor:pointer;display:grid;gap:6px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.cell:focus-visible{outline:2px solid var(--focus)}
+.cell .ch{font:600 1.15rem/1 var(--f-display)}
+.cell .pat{display:flex;gap:3px;align-items:center;height:8px}
+.cell .pat i{display:block;height:6px;background:var(--ink);border-radius:1px}
+.cell .pat i.d{width:6px}.cell .pat i.h{width:18px}
+.cell small{font-size:.74rem;color:var(--muted)}
+h2{font:600 1.05rem/1.2 var(--f-display);margin:6px 0 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+td:first-child{font:600 .95rem/1.3 var(--f-num);white-space:nowrap}
+.tbl{overflow-x:auto}
+.score{font:600 1.1rem/1.3 var(--f-num)}
+.cmp span.okc{color:var(--ok)}.cmp span.badc{color:var(--bad);text-decoration:underline}
+#flash{position:fixed;inset:0;background:var(--flash);z-index:50;opacity:0;pointer-events:none}
+#flash.on{opacity:1}
+#flashwrap{position:fixed;inset:0;background:var(--lamp-off);z-index:49}
+#flashstop{position:fixed;z-index:51;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+footer{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+footer p{margin:0 0 6px;max-width:70ch}
+
+/* camera */
+.camwrap{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:4/3;max-height:60vh;width:100%;touch-action:manipulation;cursor:crosshair}
+.camwrap video,.camwrap canvas{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;border-radius:0}
+.camwrap video{object-fit:contain}
+.camwrap .camhint{position:absolute;inset:auto 0 0 0;margin:0;padding:6px 10px;font:600 .8rem/1.3 var(--f-body);color:#fff;background:rgba(0,0,0,.55)}
+#camstrip{height:80px;background:var(--surface)}
+.lamp{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--line);vertical-align:-2px;margin-right:6px;border:1px solid var(--muted)}
+.lamp.on{background:var(--tape);box-shadow:0 0 8px var(--tape)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <p class="kicker">Alexandria · Offline calculators</p>
+    <h1>Morse code</h1>
+    <p class="lede">Send text as sound, light or vibration, key it by hand, decode it from a recording, the microphone or a flashing light seen by the camera, and practice copying it. Everything runs on this page with no network.</p>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+  </header>
+
+  <nav id="tabs" aria-label="Tool">
+    <button type="button" data-t="send">Send</button>
+    <button type="button" data-t="key">Key</button>
+    <button type="button" data-t="listen">Listen</button>
+    <button type="button" data-t="camera">Camera</button>
+    <button type="button" data-t="chart">Chart</button>
+    <button type="button" data-t="practice">Practice</button>
+  </nav>
+
+  <section class="panel" aria-label="Sound settings">
+    <div class="settings">
+      <label for="wpm">Character speed <output id="wpmv"></output></label>
+      <input id="wpm" type="range" min="5" max="40" step="1" value="20">
+      <label for="eff">Overall speed (Farnsworth) <output id="effv"></output></label>
+      <input id="eff" type="range" min="3" max="40" step="1" value="12">
+      <label for="tone">Tone <output id="tonev"></output></label>
+      <input id="tone" type="range" min="400" max="1000" step="10" value="650">
+      <label for="vol">Volume <output id="volv"></output></label>
+      <input id="vol" type="range" min="0" max="100" step="5" value="60">
+    </div>
+  </section>
+
+  <!-- SEND -->
+  <section class="panel" id="p-send" aria-label="Send">
+    <label class="label" for="txt">Text to send</label>
+    <textarea id="txt" spellcheck="false">CQ CQ DE ALEXANDRIA K</textarea>
+    <div class="code" id="txtcode" aria-live="polite"></div>
+    <div class="row">
+      <button class="btn" type="button" id="play">Play sound</button>
+      <button class="btn alt" type="button" id="flashbtn">Flash screen</button>
+      <button class="btn alt" type="button" id="stop" disabled>Stop</button>
+      <label class="check"><input type="checkbox" id="vib"> Vibrate too</label>
+      <label class="check"><input type="checkbox" id="loop"> Repeat</label>
+    </div>
+    <p class="note">Prosigns go in angle brackets, such as &lt;AR&gt; or &lt;SK&gt;, and are sent as one character. Flash turns the whole screen into a signal lamp; turn the brightness up and point the screen at the receiver.</p>
+    <label class="label" for="dd">Decode dots and dashes</label>
+    <input id="dd" type="text" spellcheck="false" autocomplete="off" value="... --- ... / -.. . / .- .-.. . -..-">
+    <div class="decoded" id="ddout"></div>
+    <p class="note">Separate letters with a space and words with a slash or two spaces. Underscores and long dashes count as dashes.</p>
+  </section>
+
+  <!-- KEY -->
+  <section class="panel" id="p-key" aria-label="Key" hidden>
+    <button class="key" type="button" id="keybtn" aria-label="Morse key. Press and hold to send.">PRESS AND HOLD</button>
+    <div class="pending" id="keypend"></div>
+    <div class="decoded" id="keyout" aria-live="polite"></div>
+    <div class="stats"><span>Your speed <b id="keywpm">–</b> wpm</span></div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="keytone" checked> Sidetone</label>
+      <button class="btn alt" type="button" id="keyclear">Clear</button>
+    </div>
+    <p class="note">Tap the key or hold the space bar. The decoder learns your speed from your own dots and dashes, so send a few letters at a steady pace before judging it.</p>
+  </section>
+
+  <!-- LISTEN -->
+  <section class="panel" id="p-listen" aria-label="Listen" hidden>
+    <span class="label">Decode a recording</span>
+    <p class="note">Record the signal with the tablet's voice recorder or a radio's audio out, then pick the file. Works with any audio the browser can play: m4a, mp3, wav, ogg.</p>
+    <input id="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac,.3gp">
+    <canvas id="env" width="700" height="90" aria-label="Signal envelope of the recording"></canvas>
+    <div class="stats"><span>Tone <b id="ftone">–</b> Hz</span><span>Speed <b id="fwpm">–</b> wpm</span><span>Marks <b id="fmarks">–</b></span></div>
+    <div class="decoded" id="fout" aria-live="polite"></div>
+    <p class="note" id="fmsg"></p>
+
+    <span class="label">Listen live</span>
+    <div class="row">
+      <button class="btn" type="button" id="micbtn">Start microphone</button>
+      <label class="check"><input type="checkbox" id="micauto" checked> Find the tone automatically</label>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="miclevel"></i></div>
+    <div class="stats"><span>Tone <b id="mtone">–</b> Hz</span><span>Speed <b id="mwpm">–</b> wpm</span></div>
+    <div class="pending" id="micpend"></div>
+    <div class="decoded" id="micout" aria-live="polite"></div>
+    <p class="note" id="micmsg">Live listening needs microphone permission, which browsers only grant on a secure connection. If the button reports that, use Decode a recording instead.</p>
+  </section>
+
+  <!-- CAMERA -->
+  <section class="panel" id="p-camera" aria-label="Camera" hidden>
+    <span class="label">Read a flashing light</span>
+    <p class="note">Point the camera at a flashlight, signal lamp or blinking LED sent in Morse. Tap the light on the picture to aim at it, or let the page find the light that's blinking. The speed is worked out from the flashes themselves, so the speed setting above doesn't matter here.</p>
+    <div class="row">
+      <button class="btn" type="button" id="cambtn">Start camera</button>
+      <button class="btn alt" type="button" id="camfind" disabled>Find the blinking light</button>
+      <button class="btn alt" type="button" id="camclear">Clear</button>
+    </div>
+    <div class="row">
+      <label class="check"><input type="radio" name="camsize" value="3" checked> Small or distant light</label>
+      <label class="check"><input type="radio" name="camsize" value="7"> Large or close light</label>
+    </div>
+    <div class="camwrap" id="camwrap" hidden>
+      <video id="camvid" playsinline muted></video>
+      <canvas id="camover" aria-hidden="true"></canvas>
+      <p class="camhint" id="camhint">Tap the light to aim at it.</p>
+    </div>
+    <canvas id="camstrip" aria-label="Brightness of the aimed spot over the last 8 seconds"></canvas>
+    <div class="stats"><span><i class="lamp" id="camlamp"></i><b id="camstate">–</b></span><span>Speed <b id="camwpm">–</b> wpm</span><span>Contrast <b id="camcon">–</b></span></div>
+    <div class="pending" id="campend"></div>
+    <div class="decoded" id="camout" aria-live="polite"></div>
+    <p class="note" id="cammsg">The camera needs permission, which browsers only grant on a secure connection: open the library at https://alexandria.lan. Works best with a steady hand or the tablet propped up, the light filling only part of the picture, and speeds up to about 15 wpm (the camera sees 30 pictures a second).</p>
+  </section>
+
+  <!-- CHART -->
+  <section class="panel" id="p-chart" aria-label="Chart" hidden>
+    <p class="note">Tap any character to hear it at the current speed.</p>
+    <h2>Letters</h2><div class="chart" id="c-let"></div>
+    <h2>Numbers</h2><div class="chart" id="c-num"></div>
+    <h2>Punctuation</h2><div class="chart" id="c-pun"></div>
+    <h2>Prosigns</h2><div class="chart" id="c-pro"></div>
+    <h2>Q-codes</h2>
+    <div class="tbl"><table id="q"><thead><tr><th>Code</th><th>As a question</th><th>As a statement</th></tr></thead><tbody></tbody></table></div>
+    <h2>Abbreviations</h2>
+    <div class="tbl"><table id="ab"><thead><tr><th>Sent</th><th>Meaning</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">Timing: a dot is one unit, a dash three, the gap inside a letter one, between letters three, between words seven. At 20 words per minute one unit is 60 ms (the standard word PARIS is 50 units).</p>
+  </section>
+
+  <!-- PRACTICE -->
+  <section class="panel" id="p-practice" aria-label="Practice" hidden>
+    <div class="settings">
+      <label for="lesson">Koch lesson: characters in play <output id="lessonv"></output></label>
+      <input id="lesson" type="range" min="2" max="40" step="1" value="2">
+      <label for="groups">Groups of five <output id="groupsv"></output></label>
+      <input id="groups" type="range" min="1" max="20" step="1" value="5">
+    </div>
+    <div class="code" id="kset"></div>
+    <div class="row">
+      <button class="btn" type="button" id="pplay">Play new groups</button>
+      <button class="btn alt" type="button" id="preplay" disabled>Play again</button>
+    </div>
+    <label class="label" for="pcopy">What you copied</label>
+    <textarea id="pcopy" spellcheck="false" autocomplete="off" placeholder="Type what you hear, five characters per group"></textarea>
+    <div class="row"><button class="btn alt" type="button" id="pcheck" disabled>Check</button></div>
+    <div class="score" id="pscore"></div>
+    <div class="code cmp" id="pcmp" hidden></div>
+    <p class="note">The Koch method starts with two characters at full character speed and adds one each time you copy 90% or better. Keep the character speed at 20 wpm or more so you learn the sound of each character rather than counting dots.</p>
+  </section>
+
+  <footer>
+    <p>International Morse code per ITU-R M.1677-1. Speeds use the PARIS standard; Farnsworth spacing follows the ARRL formula, which stretches the gaps between characters and words while keeping each character at full speed.</p>
+  </footer>
+</div>
+<div id="flashwrap" hidden></div>
+<div id="flash" aria-hidden="true"></div>
+<button class="btn" type="button" id="flashstop" hidden>Stop flashing</button>
+
+<script>
+(function(){
+const M={A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--..",
+"0":"-----","1":".----","2":"..---","3":"...--","4":"....-","5":".....","6":"-....","7":"--...","8":"---..","9":"----.",
+".":".-.-.-",",":"--..--","?":"..--..","'":".----.","!":"-.-.--","/":"-..-.","(":"-.--.",")":"-.--.-","&":".-...",":":"---...",";":"-.-.-.","=":"-...-","+":".-.-.","-":"-....-","_":"..--.-","\"":".-..-.","$":"...-..-","@":".--.-."};
+const PRO={AR:[".-.-.","End of message"],SK:["...-.-","End of contact"],BT:["-...-","Break, new paragraph"],KN:["-.--.","Go ahead, named station only"],AS:[".-...","Wait"],CT:["-.-.-","Start of transmission"],SN:["...-.","Understood"],HH:["........","Error, correction follows"],SOS:["...---...","Distress, sent as one character"]};
+const REV={}; Object.keys(M).forEach(k=>REV[M[k]]=k); Object.keys(PRO).forEach(k=>{if(!REV[PRO[k][0]])REV[PRO[k][0]]="<"+k+">"});
+REV["...---..."]="SOS"; REV["........"]="<HH>";
+const KOCH="KMURESNAPTLWI.JZ=FOY,VG5/Q92H38B?47C1D60X".split("");
+const Q=[["QRL","Is this frequency in use?","This frequency is in use"],["QRM","Is there interference?","There is interference"],["QRN","Are you troubled by static?","I am troubled by static"],["QRO","Shall I increase power?","Increase power"],["QRP","Shall I decrease power?","Decrease power"],["QRQ","Shall I send faster?","Send faster"],["QRS","Shall I send slower?","Send slower"],["QRT","Shall I stop sending?","Stop sending"],["QRV","Are you ready?","I am ready"],["QRX","When will you call again?","Wait, I will call again"],["QRZ","Who is calling me?","You are being called by…"],["QSB","Is my signal fading?","Your signal is fading"],["QSL","Can you acknowledge receipt?","I acknowledge receipt"],["QSO","Can you contact … directly?","I can contact … directly"],["QSY","Shall I change frequency?","Change frequency to …"],["QTH","What is your location?","My location is …"]];
+const AB=[["CQ","Calling any station"],["DE","From (this is)"],["K","Go ahead, any station"],["R","Received, all copied"],["RST","Signal report: readability 1–5, strength 1–9, tone 1–9"],["5NN","Report 599, sent short"],["73","Best regards"],["88","Love and kisses"],["TU","Thank you"],["AGN","Again"],["PSE","Please"],["ES","And"],["UR","Your, you are"],["HR","Here"],["NR","Number"],["WX","Weather"],["ANT","Antenna"],["RIG","Radio"],["OM","Old man, any operator"],["YL","Young lady, any female operator"],["FB","Fine business, excellent"],["GE / GM / GA","Good evening, morning, afternoon"],["BK","Break, back to you"],["SRI","Sorry"],["CUL","See you later"]];
+const $=s=>document.querySelector(s);
+
+/* ---------- settings ---------- */
+let S={wpm:20,eff:12,tone:650,vol:60,lesson:2,groups:5,tab:"send"};
+try{Object.assign(S,JSON.parse(localStorage.getItem("alx-morse")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("alx-morse",JSON.stringify(S))}catch(e){}};
+function bindRange(id,key,fmt){const el=$("#"+id),out=$("#"+id+"v");el.value=S[key];
+  const upd=()=>{S[key]=+el.value;out.textContent=fmt(S[key]);if(key==="wpm"||key==="eff")clampEff();save();if(key==="lesson")showKoch();};
+  el.addEventListener("input",upd);upd();}
+function clampEff(){const e=$("#eff");if(+e.value>S.wpm){e.value=S.wpm;S.eff=S.wpm;$("#effv").textContent=S.eff+" wpm";}}
+bindRange("wpm","wpm",v=>v+" wpm");bindRange("eff","eff",v=>v+" wpm");bindRange("tone","tone",v=>v+" Hz");bindRange("vol","vol",v=>v+"%");
+bindRange("lesson","lesson",v=>v);bindRange("groups","groups",v=>v);
+
+/* ---------- header strip ---------- */
+(function(){const st=$("#strip");"ALEXANDRIA".split("").forEach((c,i)=>{if(i)st.appendChild(document.createElement("b"));
+  M[c].split("").forEach((x,j)=>{if(j){const g=document.createElement("b");g.style.width="5px";st.appendChild(g);}const e=document.createElement("i");e.className=x==="."?"d":"h";st.appendChild(e);});});})();
+
+/* ---------- tabs ---------- */
+const TABS=["send","key","listen","camera","chart","practice"];
+function setTab(t){if(!TABS.includes(t))t="send";S.tab=t;save();
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t?"true":"false"));
+  TABS.forEach(x=>$("#p-"+x).hidden=x!==t);
+  if(t!=="camera"&&window.__camStop)window.__camStop();
+  try{history.replaceState(null,"","#"+t)}catch(e){}}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+window.addEventListener("hashchange",()=>setTab(location.hash.slice(1)));
+
+/* ---------- encoding & timing ---------- */
+function tokens(text){const out=[];const re=/<([A-Za-z]+)>|\s+|./g;let m;
+  while((m=re.exec(text))){ if(m[1]){const k=m[1].toUpperCase();if(PRO[k])out.push({t:"<"+k+">",c:PRO[k][0]});else if(k==="SOS")out.push({t:"SOS",c:"...---..."});}
+    else if(/^\s+$/.test(m[0]))out.push({t:" ",c:null});
+    else{const ch=m[0].toUpperCase();if(M[ch])out.push({t:ch,c:M[ch]});}}
+  while(out.length&&out[0].c===null)out.shift();while(out.length&&out[out.length-1].c===null)out.pop();
+  return out.filter((x,i,a)=>!(x.c===null&&a[i-1]&&a[i-1].c===null));}
+function timing(){const c=S.wpm,s=Math.min(S.eff,c),u=1.2/c;let lg=3*u,wg=7*u;
+  if(s<c){const ta=(60*c-37.2*s)/(s*c);lg=3*ta/19;wg=7*ta/19;}return{u,lg,wg};}
+function schedule(toks){const {u,lg,wg}=timing();const marks=[],spans=[];let t=0;
+  toks.forEach((k,i)=>{ if(k.c===null){t+=wg-lg;return;}
+    const st=t;k.c.split("").forEach((x,j)=>{if(j)t+=u;const d=x==="."?u:3*u;marks.push([t,d]);t+=d;});
+    spans.push([st,t,i]);t+=lg;});
+  return{marks,spans,total:Math.max(0,t-lg)};}
+
+/* ---------- audio ---------- */
+let ctx=null;
+function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();}if(ctx.state==="suspended")ctx.resume();return ctx;}
+let player=null;
+function stopAll(){if(!player)return;const p=player;player=null;
+  try{if(p.gain){p.gain.gain.cancelScheduledValues(0);p.gain.gain.setValueAtTime(0,ctx.currentTime);}if(p.osc)p.osc.stop();}catch(e){}
+  cancelAnimationFrame(p.raf);try{if(navigator.vibrate)navigator.vibrate(0)}catch(e){}
+  $("#flash").classList.remove("on");$("#flashwrap").hidden=true;$("#flashstop").hidden=true;
+  document.querySelectorAll(".code span.on").forEach(s=>s.classList.remove("on"));
+  $("#stop").disabled=true;if(p.done)p.done();}
+function play(toks,opt){stopAll();const sch=schedule(toks);if(!sch.marks.length)return;
+  const p={sch,opt};player=p;const sound=opt.sound!==false;let t0;
+  if(sound){const a=ac();if(a){const osc=a.createOscillator(),g=a.createGain();osc.type="sine";osc.frequency.value=S.tone;g.gain.value=0;osc.connect(g).connect(a.destination);
+      t0=a.currentTime+0.08;const v=Math.pow(S.vol/100,2)*0.9,r=0.005;
+      sch.marks.forEach(([s,d])=>{g.gain.setValueAtTime(0,t0+s);g.gain.linearRampToValueAtTime(v,t0+s+r);g.gain.setValueAtTime(v,t0+s+d-r);g.gain.linearRampToValueAtTime(0,t0+s+d);});
+      osc.start(t0-0.02);osc.stop(t0+sch.total+0.1);p.osc=osc;p.gain=g;p.clock=()=>a.currentTime-t0;}}
+  if(!p.clock){const p0=performance.now()+80;p.clock=()=>(performance.now()-p0)/1000;}
+  if(opt.vibrate&&navigator.vibrate){const pat=[];let last=0;sch.marks.forEach(([s,d],i)=>{pat.push(i?Math.round((s-last)*1000):Math.round(s*1000+80));pat.push(Math.round(d*1000));last=s+d;});
+    try{navigator.vibrate([0].concat(pat))}catch(e){}}
+  if(opt.flash){$("#flashwrap").hidden=false;$("#flashstop").hidden=false;}
+  $("#stop").disabled=false;
+  const spansEls=opt.spanEls||[];let mi=0,lastSpan=-1;
+  const tick=()=>{if(player!==p)return;const t=p.clock();
+    if(opt.flash){while(mi<sch.marks.length&&sch.marks[mi][0]+sch.marks[mi][1]<t)mi++;
+      const on=mi<sch.marks.length&&t>=sch.marks[mi][0];$("#flash").classList.toggle("on",on);}
+    if(spansEls.length){let cur=-1;for(const [a,b,i] of sch.spans){if(t>=a&&t<b+0.0001){cur=i;break;}}
+      if(cur!==lastSpan){if(lastSpan>=0&&spansEls[lastSpan])spansEls[lastSpan].classList.remove("on");if(cur>=0&&spansEls[cur])spansEls[cur].classList.add("on");lastSpan=cur;}}
+    if(t>sch.total+0.15){ if(opt.loop){const waiter={raf:0};player=waiter;$("#flash").classList.remove("on");
+        if(lastSpan>=0&&spansEls[lastSpan])spansEls[lastSpan].classList.remove("on");
+        setTimeout(()=>{if(player===waiter){player=null;play(toks,opt);}},Math.round(timing().wg*2000));return;}
+      stopAll();return;}
+    p.raf=requestAnimationFrame(tick);};
+  p.raf=requestAnimationFrame(tick);}
+$("#stop").onclick=stopAll;$("#flashstop").onclick=stopAll;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")stopAll();});
+
+/* ---------- send ---------- */
+let sendSpans=[];
+function renderSend(){const el=$("#txtcode");el.innerHTML="";sendSpans=[];const toks=tokens($("#txt").value);
+  toks.forEach((k,i)=>{const s=document.createElement("span");s.textContent=k.c===null?" / ":k.c;sendSpans[i]=s;el.appendChild(s);
+    if(k.c!==null&&toks[i+1]&&toks[i+1].c!==null)el.appendChild(document.createTextNode(" "));});
+  if(!toks.length)el.textContent="Type something to see its code.";return toks;}
+$("#txt").addEventListener("input",renderSend);
+$("#play").onclick=()=>{const t=renderSend();play(t,{spanEls:sendSpans,vibrate:$("#vib").checked,loop:$("#loop").checked});};
+$("#flashbtn").onclick=()=>{const t=renderSend();play(t,{spanEls:sendSpans,flash:true,sound:false,vibrate:$("#vib").checked,loop:$("#loop").checked});};
+function decodeDots(s){s=s.replace(/[_‒–—−]/g,"-").replace(/[·•⋅]/g,".");
+  return s.trim().split(/\s*\/\s*|\s{2,}/).map(w=>w.split(/\s+/).filter(Boolean).map(c=>REV[c]||(c.replace(/[.-]/g,"")?"":"?")).join("")).join(" ");}
+$("#dd").addEventListener("input",()=>{$("#ddout").textContent=decodeDots($("#dd").value);});
+
+/* ---------- adaptive timing decoder (key & mic) ---------- */
+function Decoder(out,pend,wpmEl){this.dot=1.2/S.wpm;this.sym="";this.text="";this.lastEnd=null;this.spaced=true;this.out=out;this.pend=pend;this.wpmEl=wpmEl;}
+Decoder.prototype.mark=function(d){if(d<0.012)return;
+  if(d<2*this.dot){this.sym+=".";this.dot=0.75*this.dot+0.25*d;}else{this.sym+="-";this.dot=0.75*this.dot+0.25*(d/3);}
+  this.dot=Math.min(0.4,Math.max(0.025,this.dot));this.spaced=false;this.show();};
+Decoder.prototype.endChar=function(){if(!this.sym)return;this.text+=REV[this.sym]||"?";this.sym="";this.show();};
+Decoder.prototype.tick=function(now){if(this.lastEnd===null)return;const g=now-this.lastEnd;
+  if(this.sym&&g>2.5*this.dot)this.endChar();
+  if(!this.spaced&&g>6*this.dot&&this.text){this.text+=" ";this.spaced=true;this.show();}};
+Decoder.prototype.show=function(){this.out.textContent=this.text.slice(-400);this.pend.textContent=this.sym;if(this.wpmEl)this.wpmEl.textContent=Math.round(1.2/this.dot);};
+Decoder.prototype.clear=function(){this.sym="";this.text="";this.lastEnd=null;this.spaced=true;this.dot=1.2/S.wpm;this.show();if(this.wpmEl)this.wpmEl.textContent="–";};
+
+/* ---------- key ---------- */
+const kd=new Decoder($("#keyout"),$("#keypend"),$("#keywpm"));let kDown=null,kOsc=null,kGain=null;
+function keyDown(){if(kDown!==null)return;kDown=performance.now()/1000;$("#keybtn").classList.add("down");
+  if($("#keytone").checked){const a=ac();if(a){kOsc=a.createOscillator();kGain=a.createGain();kOsc.frequency.value=S.tone;kGain.gain.value=0;kOsc.connect(kGain).connect(a.destination);
+    kGain.gain.setValueAtTime(0,a.currentTime);kGain.gain.linearRampToValueAtTime(Math.pow(S.vol/100,2)*0.9,a.currentTime+0.005);kOsc.start();}}}
+function keyUp(){if(kDown===null)return;const now=performance.now()/1000;kd.mark(now-kDown);kd.lastEnd=now;kDown=null;$("#keybtn").classList.remove("down");
+  if(kOsc){try{kGain.gain.cancelScheduledValues(0);kGain.gain.setValueAtTime(kGain.gain.value,ctx.currentTime);kGain.gain.linearRampToValueAtTime(0,ctx.currentTime+0.005);kOsc.stop(ctx.currentTime+0.02);}catch(e){}kOsc=null;}}
+const kb=$("#keybtn");
+kb.addEventListener("pointerdown",e=>{e.preventDefault();try{kb.setPointerCapture(e.pointerId)}catch(_){}keyDown();});
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>kb.addEventListener(ev,keyUp));
+kb.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("keydown",e=>{if(S.tab==="key"&&e.code==="Space"&&!e.repeat&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();keyDown();}});
+document.addEventListener("keyup",e=>{if(S.tab==="key"&&e.code==="Space"){e.preventDefault();keyUp();}});
+setInterval(()=>{if(kDown===null)kd.tick(performance.now()/1000);},20);
+$("#keyclear").onclick=()=>kd.clear();
+
+/* ---------- Goertzel ---------- */
+function goertzel(x,start,N,f,sr){const w=2*Math.PI*f/sr,c=2*Math.cos(w);let s1=0,s2=0;
+  for(let i=0;i<N;i++){const s=x[start+i]+c*s1-s2;s2=s1;s1=s;}return s1*s1+s2*s2-c*s1*s2;}
+
+/* ---------- decode a recording ---------- */
+$("#file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
+  const msg=$("#fmsg");msg.className="note";msg.textContent="Reading "+f.name+"…";$("#fout").textContent="";
+  try{const buf=await f.arrayBuffer();const a=ac();if(!a)throw new Error("This browser has no audio decoder.");
+    const au=await new Promise((res,rej)=>{const p=a.decodeAudioData(buf,res,rej);if(p&&p.then)p.then(res,rej);});
+    const sr=au.sampleRate,n=au.length;let x=au.getChannelData(0);
+    if(au.numberOfChannels>1){const y=new Float32Array(n),b=au.getChannelData(1);for(let i=0;i<n;i++)y[i]=(x[i]+b[i])/2;x=y;}
+    const r=decodeSignal(x,sr);drawEnv(r);
+    $("#ftone").textContent=r.tone?Math.round(r.tone):"–";$("#fwpm").textContent=r.dot?Math.round(1.2/r.dot):"–";$("#fmarks").textContent=r.marks;
+    $("#fout").textContent=r.text||"";msg.textContent=r.note||"Decoded "+(n/sr).toFixed(1)+" s of audio.";if(r.note)msg.className="note warn";
+  }catch(err){msg.className="note warn";msg.textContent="Could not read that file: "+(err&&err.message?err.message:"unsupported format")+". Try a wav or m4a recording.";}
+  e.target.value="";});
+function decodeSignal(x,sr){
+  const N=2048,frames=Math.min(300,Math.floor(x.length/N));if(frames<4)return{note:"The recording is too short."};
+  let best=0,bf=0;for(let f=300;f<=1500;f+=10){let sum=0;for(let k=0;k<frames;k++){const st=Math.floor(k*(x.length-N)/(frames-1));sum+=goertzel(x,st,N,f,sr);}if(sum>best){best=sum;bf=f;}}
+  const hop=Math.max(1,Math.round(sr*0.004)),W=Math.round(sr*0.008),env=[];
+  for(let st=0;st+W<x.length;st+=hop)env.push(Math.sqrt(Math.max(0,goertzel(x,st,W,bf,sr)))/W);
+  const sm=env.map((v,i)=>{const a=env[i-1]??v,b=env[i+1]??v;return Math.max(Math.min(a,b),Math.min(Math.max(a,b),v));});
+  const srt=sm.slice().sort((a,b)=>a-b),lo=srt[Math.floor(srt.length*0.2)],hi=srt[Math.floor(srt.length*0.98)];
+  const res={env:sm,lo,hi,tone:bf,marks:0};
+  if(!(hi>lo*3)){res.note="No clear tone found. Record closer to the speaker, or with less background noise.";return res;}
+  const on=lo+0.5*(hi-lo),off=lo+0.3*(hi-lo);res.thr=on;
+  const runs=[];let state=false,len=0;const dt=hop/sr;
+  for(const v of sm){const ns=state?v>off:v>on;if(ns===state)len++;else{runs.push([state,len*dt]);state=ns;len=1;}}
+  runs.push([state,len*dt]);
+  const clean=[];for(const r of runs){if(r[0]&&r[1]<0.012){if(clean.length)clean[clean.length-1][1]+=r[1];continue;}
+    if(clean.length&&clean[clean.length-1][0]===r[0])clean[clean.length-1][1]+=r[1];else clean.push(r.slice());}
+  while(clean.length&&!clean[0][0])clean.shift();
+  const md=clean.filter(r=>r[0]).map(r=>r[1]);res.marks=md.length;if(md.length<2){res.note="Only "+md.length+" signal found; nothing to decode.";return res;}
+  let c1=Math.min(...md),c2=Math.max(...md);
+  for(let it=0;it<20;it++){const a=[],b=[];md.forEach(d=>(Math.abs(Math.log(d/c1))<Math.abs(Math.log(d/c2))?a:b).push(d));
+    if(a.length)c1=a.reduce((s,v)=>s+v,0)/a.length;if(b.length)c2=b.reduce((s,v)=>s+v,0)/b.length;}
+  let dot=c2/c1>2?(c1+c2/3)/2:c1;res.dot=dot;
+  let text="",sym="";for(const [st,d] of clean){if(st)sym+=d<2*dot?".":"-";else{if(d>=2*dot){text+=sym?(REV[sym]||"?"):"";sym="";}if(d>=5*dot)text+=" ";}}
+  if(sym)text+=REV[sym]||"?";res.text=text.replace(/\s+/g," ").trim();return res;}
+function drawEnv(r){const cv=$("#env"),g=cv.getContext("2d"),w=cv.width=cv.clientWidth*(window.devicePixelRatio||1),h=cv.height=90*(window.devicePixelRatio||1);
+  const cs=getComputedStyle(document.documentElement);g.clearRect(0,0,w,h);if(!r.env||!r.env.length)return;
+  const max=Math.max(r.hi*1.15,1e-9),step=r.env.length/w;g.fillStyle=cs.getPropertyValue("--ink").trim()||"#888";
+  for(let px=0;px<w;px++){let m=0;const a=Math.floor(px*step),b=Math.max(a+1,Math.floor((px+1)*step));for(let i=a;i<b&&i<r.env.length;i++)if(r.env[i]>m)m=r.env[i];
+    const y=Math.min(h,m/max*h);g.fillRect(px,h-y,1,y);}
+  if(r.thr){g.fillStyle=cs.getPropertyValue("--focus").trim()||"#c90";g.fillRect(0,h-r.thr/max*h,w,Math.max(1,devicePixelRatio||1));}}
+
+/* ---------- live microphone ---------- */
+let mic=null;const md2=new Decoder($("#micout"),$("#micpend"),$("#mwpm"));
+$("#micbtn").onclick=async()=>{if(mic){mic.stop();return;}const msg=$("#micmsg");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.className="note warn";msg.textContent="The microphone is not available here: browsers only allow it on a secure (https) connection. Use Decode a recording above instead.";return;}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
+  catch(e){msg.className="note warn";msg.textContent="Microphone permission was refused or is blocked on this connection. Use Decode a recording above instead.";return;}
+  const a=ac(),src=a.createMediaStreamSource(stream),an=a.createAnalyser(),sp=a.createAnalyser();an.fftSize=512;sp.fftSize=4096;src.connect(an);src.connect(sp);
+  const td=new Float32Array(an.fftSize),fd=new Float32Array(sp.frequencyBinCount);let tone=S.tone,peak=1e-6,floor=1,state=false,since=performance.now()/1000,lastPick=0;
+  md2.clear();msg.className="note";msg.textContent="Listening. Hold the tablet near the radio's speaker.";$("#micbtn").textContent="Stop microphone";
+  const iv=setInterval(()=>{const now=performance.now()/1000;an.getFloatTimeDomainData(td);
+    if($("#micauto").checked&&now-lastPick>0.3){lastPick=now;sp.getFloatFrequencyData(fd);const bw=a.sampleRate/sp.fftSize;let bi=0,bv=-Infinity;
+      for(let i=Math.floor(300/bw);i<Math.ceil(1500/bw);i++)if(fd[i]>bv){bv=fd[i];bi=i;}
+      if(bv>-75)tone=0.7*tone+0.3*bi*bw;$("#mtone").textContent=Math.round(tone);}
+    else if(!$("#micauto").checked){tone=S.tone;$("#mtone").textContent=tone;}
+    const lv=Math.sqrt(Math.max(0,goertzel(td,0,td.length,tone,a.sampleRate)))/td.length;
+    peak=Math.max(lv,peak*0.997);floor=lv<floor?lv:floor*1.003+1e-7;if(floor>peak)floor=peak*0.5;
+    $("#miclevel").style.width=Math.min(100,peak>0?lv/peak*100:0)+"%";
+    const span=peak-floor,ok=peak>floor*4;const onT=floor+0.55*span,offT=floor+0.35*span;
+    const ns=ok&&(state?lv>offT:lv>onT);
+    if(ns!==state){if(state){md2.mark(now-since);md2.lastEnd=now;}since=now;state=ns;}
+    if(!state)md2.tick(now);},5);
+  mic={stop(){clearInterval(iv);stream.getTracks().forEach(t=>t.stop());mic=null;$("#micbtn").textContent="Start microphone";$("#miclevel").style.width="0";msg.className="note";msg.textContent="Stopped.";}};};
+
+/* ---------- camera: decode a flashing light ---------- */
+/* Unit length from recent mark and gap lengths: most of them are one unit (dots and the gaps inside letters). */
+function camUnit(durs){const a=durs.filter(d=>d>0.015).sort((x,y)=>x-y);if(!a.length)return null;if(a.length<3)return a[0];
+  const p=a[Math.floor(a.length*0.2)],c=a.filter(d=>d<=1.8*p);return c[Math.floor(c.length/2)];}
+/* Decode alternating marks and gaps [{m:1|0,d:seconds}] with unit u; open = current unfinished gap (s) or null. */
+function camDecode(ev,u,open){const e=[];
+  for(const x of ev){const L=e[e.length-1];
+    if(L&&L.m===x.m)L.d+=x.d;                         // same state again (after a sliver was absorbed)
+    else if(L&&x.d<0.3*u)L.d+=x.d;                    // a flicker shorter than a third of a unit: ignore it
+    else e.push({m:x.m,d:x.d});}
+  let text="",sym="";const flush=()=>{if(sym){text+=REV[sym]||"?";sym="";}},space=()=>{if(text&&!text.endsWith(" "))text+=" ";};
+  for(const x of e){if(x.m)sym+=x.d<2*u?".":"-";else if(x.d>=5*u){flush();space();}else if(x.d>=2*u)flush();}
+  if(open!=null){if(open>=2*u)flush();if(open>=5*u)space();}
+  return {text,sym};}
+(function(){
+  const vid=$("#camvid"),over=$("#camover"),strip=$("#camstrip"),wrap=$("#camwrap"),msg=$("#cammsg");
+  const GW=96,GH=72,grab=document.createElement("canvas");grab.width=GW;grab.height=GH;
+  const gg=grab.getContext("2d",{willReadFrequently:true});
+  let cam=null,aim={x:0.5,y:0.5},find=null,wake=null;
+  let frozen="",ev=[],durs=[],state=false,since=null,started=false,peak=0,floor=0,lastT=null,hist=[],u=null;
+  const MINSPAN=12;
+  function size(){return +(document.querySelector('input[name="camsize"]:checked')||{value:3}).value;}
+  function clear(){frozen="";ev=[];durs=[];u=null;started=false;since=null;show(null);}
+  function push(m,d){ev.push({m,d});durs.push(d);if(durs.length>40)durs.shift();u=camUnit(durs);}
+  function show(open){const uu=u||0.1;const r=camDecode(ev,uu,open);
+    // once a word is finished and the list is long, fix that text so a later change of speed can't rewrite it
+    if(open!=null&&open>=5*uu&&ev.length>60){frozen+=r.text;ev=[];started=false;}
+    $("#camout").textContent=(frozen+(ev.length?r.text:"")).slice(-400);$("#campend").textContent=r.sym;
+    $("#camwpm").textContent=u?Math.round(1.2/u):"–";}
+  function level(d,cx,cy,r){const x0=Math.max(0,Math.round(cx-r)),x1=Math.min(GW-1,Math.round(cx+r)),y0=Math.max(0,Math.round(cy-r)),y1=Math.min(GH-1,Math.round(cy+r));
+    const v=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=(y*GW+x)*4;v.push(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);}
+    v.sort((a,b)=>b-a);const n=Math.max(1,Math.round(v.length*0.2));let s=0;for(let i=0;i<n;i++)s+=v[i];return s/n;}   // the brightest fifth
+  function frame(t){if(!cam)return;if(!vid.videoWidth){return;}
+    gg.drawImage(vid,0,0,GW,GH);const d=gg.getImageData(0,0,GW,GH).data;
+    if(find){const C=6,cw=GW/C,ch=GH/C;for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const v=level(d,i*C+C/2,j*C+C/2,C/2),k=j*cw+i;find.s[k]+=v;find.q[k]+=v*v;}find.n++;
+      if(t-find.t0>2.5){let best=-1,bk=0;for(let k=0;k<find.s.length;k++){const m=find.s[k]/find.n,sd=Math.sqrt(Math.max(0,find.q[k]/find.n-m*m));if(sd>best){best=sd;bk=k;}}
+        const cwI=GW/6;if(best>=6){aim={x:((bk%cwI)*6+3)/GW,y:(Math.floor(bk/cwI)*6+3)/GH};$("#camhint").textContent="Aimed at the light that blinked most. Tap to aim somewhere else.";}
+        else $("#camhint").textContent="No blinking light found. Tap the light to aim at it.";
+        find=null;$("#camfind").disabled=false;peak=floor=0;lastT=null;}}
+    const v=level(d,aim.x*GW,aim.y*GH,size());
+    const dt=lastT==null?0:Math.min(0.5,t-lastT);lastT=t;
+    if(!peak&&!floor){peak=floor=v;}
+    peak=Math.max(v,peak-(peak-floor)*0.15*dt);floor=Math.min(v,floor+(peak-floor)*0.15*dt);
+    const span=peak-floor,ok=span>=MINSPAN,onT=floor+0.55*span,offT=floor+0.4*span;
+    const ns=ok?(state?v>offT:v>onT):state;
+    if(ns!==state){if(since!=null&&(started||state))push(state?1:0,t-since);if(ns)started=true;since=t;state=ns;}
+    show(!state&&started&&since!=null?t-since:null);
+    hist.push({t,v,on:state,lo:offT,hi:onT});while(hist.length&&hist[0].t<t-8)hist.shift();
+    $("#camlamp").classList.toggle("on",state);$("#camstate").textContent=ok?(state?"light on":"light off"):"no signal";$("#camcon").textContent=Math.round(span);
+    drawOver(ok,state);drawStrip(t);}
+  function box(){const W=wrap.clientWidth,H=wrap.clientHeight,vw=vid.videoWidth||4,vh=vid.videoHeight||3,s=Math.min(W/vw,H/vh);
+    return {ox:(W-vw*s)/2,oy:(H-vh*s)/2,w:vw*s,h:vh*s,W,H};}
+  function drawOver(ok,on){const dpr=window.devicePixelRatio||1,b=box();over.width=b.W*dpr;over.height=b.H*dpr;const g=over.getContext("2d");g.scale(dpr,dpr);
+    const r=(size()+0.5)/GW*b.w,cx=b.ox+aim.x*b.w,cy=b.oy+aim.y*b.h,cs=getComputedStyle(document.documentElement);
+    g.lineWidth=3;g.strokeStyle=on?(cs.getPropertyValue("--tape").trim()||"#e3b21f"):"#fff";g.setLineDash(ok?[]:[6,5]);
+    g.strokeRect(cx-r-4,cy-r-4,2*r+8,2*r+8);g.setLineDash([]);g.strokeStyle="rgba(0,0,0,.6)";g.lineWidth=1;g.strokeRect(cx-r-6,cy-r-6,2*r+12,2*r+12);}
+  function drawStrip(t){const dpr=window.devicePixelRatio||1,W=strip.clientWidth,H=80;strip.width=W*dpr;strip.height=H*dpr;const g=strip.getContext("2d");g.scale(dpr,dpr);
+    const cs=getComputedStyle(document.documentElement),X=tt=>W-(t-tt)/8*W,Y=v=>H-4-v/255*(H-8);
+    g.fillStyle=cs.getPropertyValue("--tint").trim()||"#fcf1c8";hist.forEach((p,i)=>{if(p.on&&i){g.fillRect(X(hist[i-1].t),0,X(p.t)-X(hist[i-1].t)+0.5,H);}});
+    g.strokeStyle=cs.getPropertyValue("--ink").trim()||"#000";g.lineWidth=1.5;g.beginPath();hist.forEach((p,i)=>{i?g.lineTo(X(p.t),Y(p.v)):g.moveTo(X(p.t),Y(p.v));});g.stroke();
+    const L=hist[hist.length-1];if(L){g.strokeStyle=cs.getPropertyValue("--focus").trim()||"#c90";g.setLineDash([4,4]);g.beginPath();g.moveTo(0,Y(L.hi));g.lineTo(W,Y(L.hi));g.stroke();g.setLineDash([]);}}
+  function loop(){if(!cam)return;
+    if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{frame(((meta&&(meta.captureTime||meta.presentationTime))||now)/1000);loop();});
+    else requestAnimationFrame(()=>{frame(performance.now()/1000);loop();});}
+  async function start(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.className="note warn";msg.textContent="The camera isn't available here: browsers only allow it on a secure connection. Open the library at https://alexandria.lan and try again.";return;}
+    let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false});}
+    catch(e){msg.className="note warn";msg.textContent="Camera permission was refused, or another app is using the camera.";return;}
+    vid.srcObject=stream;try{await vid.play();}catch(e){}
+    cam={stream};wrap.hidden=false;$("#cambtn").textContent="Stop camera";$("#camfind").disabled=false;
+    msg.className="note";msg.textContent="Watching. Keep the light inside the box.";peak=floor=0;lastT=null;state=false;since=null;started=false;hist=[];
+    try{if(navigator.wakeLock)wake=await navigator.wakeLock.request("screen");}catch(e){}
+    loop();}
+  function stop(){if(!cam)return;cam.stream.getTracks().forEach(t=>t.stop());cam=null;vid.srcObject=null;wrap.hidden=true;find=null;
+    $("#cambtn").textContent="Start camera";$("#camfind").disabled=true;$("#camlamp").classList.remove("on");$("#camstate").textContent="–";
+    try{if(wake)wake.release();}catch(e){}wake=null;msg.className="note";msg.textContent="Stopped.";}
+  window.__camStop=stop;
+  $("#cambtn").onclick=()=>{cam?stop():start();};
+  $("#camclear").onclick=clear;
+  $("#camfind").onclick=()=>{if(!cam)return;find={t0:lastT||0,n:0,s:new Float64Array(16*12),q:new Float64Array(16*12)};$("#camfind").disabled=true;$("#camhint").textContent="Looking for a blinking light…";};
+  wrap.addEventListener("click",e=>{const r=wrap.getBoundingClientRect(),b=box();const x=(e.clientX-r.left-b.ox)/b.w,y=(e.clientY-r.top-b.oy)/b.h;
+    if(x<0||x>1||y<0||y>1)return;aim={x,y};peak=floor=0;lastT=null;$("#camhint").textContent="Aimed. Tap again to move it.";});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
+  window.__alxMorse={camUnit,camDecode};
+})();
+
+/* ---------- chart ---------- */
+function pat(code){const d=document.createElement("span");d.className="pat";code.split("").forEach(x=>{const i=document.createElement("i");i.className=x==="."?"d":"h";d.appendChild(i);});return d;}
+function cell(label,code,sub){const b=document.createElement("button");b.type="button";b.className="cell";b.setAttribute("aria-label",label+", "+code.replace(/\./g,"dot ").replace(/-/g,"dash "));
+  const c=document.createElement("span");c.className="ch";c.textContent=label;b.appendChild(c);b.appendChild(pat(code));
+  const s=document.createElement("small");s.textContent=code+(sub?" · "+sub:"");b.appendChild(s);
+  b.onclick=()=>play([{t:label,c:code}],{});return b;}
+"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(c=>$("#c-let").appendChild(cell(c,M[c])));
+"1234567890".split("").forEach(c=>$("#c-num").appendChild(cell(c,M[c])));
+".,?'!/()&:;=+-_\"$@".split("").forEach(c=>$("#c-pun").appendChild(cell(c,M[c])));
+Object.keys(PRO).forEach(k=>$("#c-pro").appendChild(cell(k,PRO[k][0],PRO[k][1])));
+Q.forEach(r=>{const tr=document.createElement("tr");r.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("#q tbody").appendChild(tr);});
+AB.forEach(r=>{const tr=document.createElement("tr");r.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("#ab tbody").appendChild(tr);});
+
+/* ---------- practice ---------- */
+let sent="";
+function showKoch(){const set=KOCH.slice(0,S.lesson);const k=$("#kset");if(k)k.textContent="In play: "+set.join(" ")+(S.lesson<KOCH.length?"   ·   next: "+KOCH[S.lesson]:"");}
+showKoch();
+$("#pplay").onclick=()=>{const set=KOCH.slice(0,S.lesson);const g=[];for(let i=0;i<S.groups;i++){let w="";for(let j=0;j<5;j++)w+=set[Math.floor(Math.random()*set.length)];g.push(w);}
+  sent=g.join(" ");$("#pcopy").value="";$("#pscore").textContent="";$("#pcmp").hidden=true;$("#preplay").disabled=false;$("#pcheck").disabled=false;play(tokens(sent),{});$("#pcopy").focus();};
+$("#preplay").onclick=()=>{if(sent)play(tokens(sent),{});};
+$("#pcheck").onclick=()=>{if(!sent)return;const a=sent.split(" "),b=$("#pcopy").value.toUpperCase().trim().split(/\s+/);let ok=0,tot=0;const box=$("#pcmp");box.innerHTML="";
+  a.forEach((w,i)=>{const got=b[i]||"";for(let j=0;j<w.length;j++){tot++;const s=document.createElement("span");s.textContent=w[j];const hit=got[j]===w[j];if(hit)ok++;s.className=hit?"okc":"badc";box.appendChild(s);}box.appendChild(document.createTextNode(" "));});
+  const pct=Math.round(ok/tot*100);$("#pscore").textContent=pct+"% copied ("+ok+" of "+tot+")"+(pct>=90&&S.lesson<KOCH.length?". Ready for the next character.":"");box.hidden=false;
+  if(pct>=90&&S.lesson<KOCH.length){const l=$("#lesson");l.value=S.lesson+1;l.dispatchEvent(new Event("input"));}};
+
+/* ---------- start ---------- */
+renderSend();$("#ddout").textContent=decodeDots($("#dd").value);
+setTab((location.hash||"").slice(1)||S.tab);
+})();
+</script>
+</body>
+</html>

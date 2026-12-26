@@ -1,0 +1,40 @@
+# Captive portal: on the WiFi side, any name that isn't the library's
+# redirects to the library. Phones read that as a sign-in page and open it.
+server {
+    listen 10.42.0.1:80 default_server;
+    server_name _;
+    return 302 http://alexandria.lan/;
+}
+
+# The library. Also the default on Ethernet, so the Windows box can reach it
+# by IP address during updates without being redirected.
+server {
+    listen 10.42.0.1:80;
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    # HTTPS (NET-09), added by tls-setup.sh
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    http2 on;
+    include snippets/alexandria-tls.conf;
+    server_name alexandria.lan alexandria.local 10.42.0.1;
+
+    root /srv/library/site;
+    index index.html;
+    gzip_static on;
+    include snippets/kiwix.conf;
+    include snippets/post.conf;
+    include snippets/alx-sys.conf;
+    include snippets/weather.conf;
+    include snippets/alx-chrome.conf;
+    include snippets/ask.conf;
+    include snippets/games.conf;
+    include snippets/pdfsearch.conf;
+    include snippets/library-files.conf;
+
+    location / {
+        try_files $uri $uri/ =404;
+        # alexandria: site no-cache - browsers re-check the library pages with the Pi
+        add_header Cache-Control "no-cache" always;
+    }
+}

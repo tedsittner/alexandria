@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# pilib - the Pi's SSD, in its USB adapter on the Windows box, for loading the library.
+#
+#   pilib mount                 mount the Pi's library partition at /mnt/pilib (after attach-pi-ssd.ps1)
+#   pilib check                 confirm it is mounted, is the right partition, and is writable
+#   pilib copy --dry-run        report what would copy; copies nothing
+#   pilib copy                  copy workbench staging/ and imagery/ onto it (PNW handbooks left out)
+#   pilib copy --with-pnw       the same, including the PNW handbooks (once their crawl has finished)
+#                               The copy is paced for USB adapters that overheat: capped at 100 MB/s,
+#                               paused 5 min after every 20 min, and stopped within 5 min if the SSD hangs.
+#   pilib verify                check every file on the SSD against MANIFEST.sha256
+#   pilib unmount               flush and release it, before detach-pi-ssd.ps1
+#   pilib fsck                  read-only filesystem check (must be unmounted)
+#
+# Only ever touches partition 3 (label 'library', PARTUUID REPLACE-WITH-YOUR-PARTUUID).
+# The Pi's boot and root partitions are never mounted. Nothing on the SSD is ever deleted.
+set -uo pipefail
+
+PARTUUID=REPLACE-WITH-YOUR-PARTUUID
+MNT=/mnt/pilib
+W=/mnt/workbench
+LOG=~/pilib-copy.log
+VLOG=~/pilib-verify.log
+
+dev() {
+    local d=/dev/disk/by-partuuid/$PARTUUID
+    if [ -e "$d" ]; then readlink -f "$d"; else sudo blkid -t PARTUUID=$PARTUUID -o device 2>/dev/null | head -1; fi
+}
+say() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
+RUN_MIN=20; COOL_MIN=5
+# Run rsync in its own process group; every RUN_MIN minutes freeze it for COOL_MIN minutes.
+paced() {
+    set -m
+    "${RS[@]}" "$1" "$2" >>"$LOG" 2>&1 &
+    local pid=$! t=0
+    set +m
+    while kill -0 "$pid" 2>/dev/null; do
+        sleep 10; t=$((t + 10))
+        if [ "$t" -ge $((RUN_MIN * 60)) ] && kill -0 "$pid" 2>/dev/null; then
+            sync
+            say "cooling pause: ${COOL_MIN} min"
+            kill -STOP -- -"$pid" 2>/dev/null
+            sleep $((COOL_MIN * 60))
+            kill -CONT -- -"$pid" 2>/dev/null
+            say "resumed"
+            t=0
+        fi
+    done
+    wait "$pid"
+}
+mounted_right() {
+    local d; d=$(dev)
+    mountpoint -q "$MNT" && [ -n "$d" ] && [ "$(findmnt -no SOURCE "$MNT")" = "$d" ]
+}
+
+case "${1:-check}" in
+mount)
+    D=$(dev)
+    [ -n "$D" ] || { echo "NOT ATTACHED - run attach-pi-ssd.ps1 in admin PowerShell first"; exit 1; }
+    [ "$(sudo blkid -o value -s LABEL "$D")" = library ] || { echo "STOP - $D is not labelled 'library'; not mounting"; exit 1; }
+    [ "$(sudo blkid -o value -s TYPE "$D")" = ext4 ] || { echo "STOP - $D is not ext4; not mounting"; exit 1; }
+    sudo mkdir -p "$MNT"
+    mountpoint -q "$MNT" || sudo mount -o noatime "$D" "$MNT" || exit 1
+    exec "$0" check
+    ;;
+check)
+    mounted_right || { echo "Pi SSD NOT MOUNTED at $MNT (pilib mount)"; exit 1; }
+    [ -w "$MNT" ] || { echo "STOP - $MNT not writable as $(id -un) (uid $(id -u)); it is owned by uid $(stat -c %u "$MNT")"; exit 1; }
+    echo "OK - Pi library mounted at $MNT"
+    df -h "$MNT" | tail -1
+    ;;
+copy)
+    shift
+    DRY=(); PNW=(--exclude=/reference/pnwhandbooks/)
+    for a in "$@"; do
+        case $a in
+            --dry-run) DRY=(--dry-run) ;;
+            --with-pnw) PNW=() ;;
+            *) echo "unknown option $a"; exit 2 ;;
+        esac
+    done
+    workbench check || exit 1
+    "$0" check || exit 1
+    [ -f "$W/staging/MANIFEST.sha256" ] || { say "STOP - $W/staging/MANIFEST.sha256 missing"; exit 1; }
+    used=$(df -B1 --output=used "$W" | tail -1); free=$(df -B1 --output=avail "$MNT" | tail -1)
+    say "workbench holds $((used / 1000000000)) GB; Pi library has $((free / 1000000000)) GB free"
+    RS=(rsync -aH --partial --human-readable --info=progress2,stats2 --bwlimit=100M --timeout=300
+        --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r
+        --exclude='*.part' --exclude='*.aria2' --exclude='*.crdownload' --exclude='*.tmp'
+        --exclude='*:Zone.Identifier' --exclude='*.log' --exclude='*.out'
+        "${PNW[@]}" "${DRY[@]}")
+    say "=== staging -> $MNT ${DRY[*]} ${PNW[*]:+(PNW handbooks left out)}"
+    paced "$W/staging/" "$MNT/"; s1=$?
+    s2=0
+    if [ -d "$W/imagery" ]; then
+        say "=== imagery -> $MNT/maps/imagery ${DRY[*]}"
+        mkdir -p "$MNT/maps/imagery"
+        paced "$W/imagery/" "$MNT/maps/imagery/"; s2=$?
+    fi
+    sync
+    if [ "$s1" -eq 0 ] && [ "$s2" -eq 0 ]; then say "=== COPY DONE ${DRY[*]}"
+    else say "=== COPY STOPPED (rsync exit $s1 / $s2) - run the same command again to continue"; fi
+    ;;
+verify)
+    "$0" check || exit 1
+    cd "$MNT" || exit 1
+    echo "$(date '+%F %T') verifying every file against MANIFEST.sha256 - about an hour" | tee "$VLOG"
+    sha256sum -c --quiet MANIFEST.sha256 >>"$VLOG" 2>&1
+    if [ $? -eq 0 ]; then echo "$(date '+%F %T') VERIFY PASSED - every file matches" | tee -a "$VLOG"
+    else echo "$(date '+%F %T') VERIFY FOUND PROBLEMS - see $VLOG" | tee -a "$VLOG"; fi
+    ;;
+unmount)
+    mountpoint -q "$MNT" || { echo "not mounted"; exit 0; }
+    sync && sudo umount "$MNT" && echo "unmounted - now in admin PowerShell: detach-pi-ssd.ps1"
+    ;;
+fsck)
+    mountpoint -q "$MNT" && { echo "unmount first (pilib unmount)"; exit 1; }
+    D=$(dev); [ -n "$D" ] || { echo "NOT ATTACHED"; exit 1; }
+    sudo fsck.ext4 -n "$D"
+    ;;
+*) sed -n '2,13p' "$0"; exit 2 ;;
+esac

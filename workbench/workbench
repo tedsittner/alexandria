@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+UUID=REPLACE-WITH-YOUR-DRIVE-UUID      # sudo blkid /dev/sdX1
+MNT=/mnt/workbench
+MARKER=.alexandria-workbench
+DEV="/dev/disk/by-uuid/$UUID"
+
+case "${1:-check}" in
+  mount)
+    sudo mkdir -p "$MNT"
+    if ! mountpoint -q "$MNT"; then
+      [ -e "$DEV" ] || { echo "NOT ATTACHED - run attach-workbench.ps1 in admin PowerShell first"; exit 1; }
+      sudo mount "$MNT"
+    fi
+    exec "$0" check
+    ;;
+  check)
+    mountpoint -q "$MNT" || { echo "NOT MOUNTED"; exit 1; }
+    [ -f "$MNT/$MARKER" ] || { echo "WRONG FILESYSTEM - $MARKER missing, do not write here"; exit 1; }
+    echo "OK - workbench mounted"
+    df -h "$MNT" | tail -1
+    ;;
+  unmount) sudo umount "$MNT" && echo "unmounted" ;;
+  fsck)
+    mountpoint -q "$MNT" && { echo "unmount first"; exit 1; }
+    sudo fsck.ext4 -n "$DEV"
+    ;;
+  *) echo "usage: workbench {mount|check|unmount|fsck}"; exit 2 ;;
+esac

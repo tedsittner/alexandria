@@ -1,0 +1,26 @@
+# OCR batch 1: medicine, food and water, survival. About 26 hours at 16 jobs.
+# One folder (or PDF) per line, relative to staging. Done top to bottom, so if it's
+# stopped early the most important subjects are already finished.
+reference
+manual-pdfs
+survivor/medical_emergency
+survivor/medical_nursing
+survivor/nbc
+survivor/survival_individual
+survivor/shelter
+survivor/canning
+survivor/food
+survivor/butchering
+survivor/baking
+survivor/cheese_and_butter
+survivor/soap
+survivor/sanitation
+survivor/dentistry
+survivor/medical_surgery_1900-1922
+survivor/medical_medicine_1900-1922
+survivor/medical_surgery_2
+survivor/herbalism
+survivor/cooking_and_cookbooks
+survivor/medical_anesthesia
+survivor/medical_obstetrics_1900-1922
+survivor/medical_diagnostics

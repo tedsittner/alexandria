@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alexandria Unit Converter</title>
+<style>
+/* Layout: one column instrument — tape-blade header, category keys, one input, every unit in the category listed and live. */
+:root{
+  --bg:#f1f3f4; --surface:#ffffff; --ink:#1a1d21; --muted:#5b636b; --line:#d6dbe0;
+  --tape:#f2c230; --tape-ink:#1a1d21; --tint:#fcf1c8; --focus:#8a5d00;
+  --f-display:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121416; --surface:#1b1e22; --ink:#e8eaed; --muted:#9aa2ab; --line:#2d3238;
+  --tape:#e3b21f; --tape-ink:#121416; --tint:#3a3116; --focus:#f0c84a; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#121416; --surface:#1b1e22; --ink:#e8eaed; --muted:#9aa2ab; --line:#2d3238;
+  --tape:#e3b21f; --tape-ink:#121416; --tint:#3a3116; --focus:#f0c84a; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:18px}
+
+header{display:grid;gap:10px}
+.kicker{font:600 .72rem/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font:600 2rem/1.05 var(--f-display);letter-spacing:.01em;margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:60ch}
+.blade{height:26px;border-radius:3px;background-color:var(--tape);
+  background-image:
+    repeating-linear-gradient(90deg,var(--tape-ink) 0 1.5px,transparent 1.5px 64px),
+    repeating-linear-gradient(90deg,var(--tape-ink) 0 1px,transparent 1px 32px),
+    repeating-linear-gradient(90deg,var(--tape-ink) 0 1px,transparent 1px 16px),
+    repeating-linear-gradient(90deg,var(--tape-ink) 0 1px,transparent 1px 8px),
+    repeating-linear-gradient(90deg,var(--tape-ink) 0 1px,transparent 1px 4px);
+  background-size:100% 100%,100% 62%,100% 46%,100% 32%,100% 20%;
+  background-repeat:no-repeat}
+
+nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px}
+nav button{font:600 .9rem/1 var(--f-display);letter-spacing:.02em;padding:11px 8px;border-radius:6px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+nav button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.input{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:8px}
+.input label{font:600 .72rem/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.row-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,15rem);gap:8px}
+#val{font:500 1.6rem/1.2 var(--f-num);font-variant-numeric:tabular-nums;width:100%;min-width:0;padding:10px 12px;
+  border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#unit{font:500 1rem/1.2 var(--f-body);width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.hint{margin:0;font-size:.82rem;color:var(--muted)}
+.hint.bad{color:var(--ink);font-weight:600}
+@media (max-width:520px){.row-in{grid-template-columns:1fr}}
+
+.group{display:grid;gap:4px}
+.group h2{font:600 .72rem/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+.u{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--surface);
+  border:1px solid var(--line);border-radius:6px;padding:9px 10px 9px 12px}
+.u.src{background:var(--tint);border-color:var(--tape)}
+.pick{all:unset;cursor:pointer;display:grid;gap:2px;min-width:0}
+.pick:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.v{font:500 1.18rem/1.25 var(--f-num);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.v .sym{font:600 .95rem/1 var(--f-body);color:var(--muted);margin-left:.45em}
+.u.src .v .sym{color:var(--ink)}
+.n{font-size:.83rem;color:var(--muted);overflow-wrap:anywhere}
+.n b{font-weight:600;color:var(--ink)}
+.extra{font:500 .9rem/1.3 var(--f-num);color:var(--ink)}
+.tag{font:700 .62rem/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;background:var(--tape);color:var(--tape-ink);
+  padding:3px 5px;border-radius:3px;margin-left:.6em;vertical-align:2px}
+.copy{font:600 .78rem/1 var(--f-body);padding:8px 10px;border-radius:5px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.copy.done{color:var(--ink);border-color:var(--tape)}
+
+footer{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px}
+footer p{margin:0;max-width:70ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <p class="kicker">Alexandria · Offline calculators</p>
+    <h1>Unit converter</h1>
+    <p class="lede">Metric, US customary and imperial. Type a value, pick its unit, and every other unit in the category updates. Tap any row to convert from it instead.</p>
+    <div class="blade" aria-hidden="true"></div>
+  </header>
+
+  <nav id="cats" aria-label="Category"></nav>
+
+  <section class="input" aria-label="Value to convert">
+    <label for="val">Convert</label>
+    <div class="row-in">
+      <input id="val" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1">
+      <select id="unit" aria-label="From unit"></select>
+    </div>
+    <p class="hint" id="hint">Fractions work too: 3/8 or 5 1/2.</p>
+  </section>
+
+  <main id="out" aria-live="polite"></main>
+
+  <footer>
+    <p>Inch, foot, yard, mile, ounce and pound are the same in the US and the UK (1959 international yard and pound): 1 in = 25.4 mm and 1 lb = 0.45359237 kg, exactly. Volumes differ: the US gallon is 231 in³ (3.785 L), the imperial gallon 4.54609 L.</p>
+    <p>Calorie is the thermochemical calorie (4.184 J); a food Calorie is a kilocalorie. BTU is the International Table BTU. Water-column pressures use water at 4 °C; mercury at 0 °C.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+const G={si:"Metric",both:"US & imperial",us:"US customary",usdry:"US dry measure",imp:"Imperial (UK)",other:"Other"};
+const L=(id,s,n,g,f,d)=>({id,s,n,g,f,d});
+const CATS=[
+ {id:"length",name:"Length",def:"mi",units:[
+  L("um","µm","micrometre","si",1e-6,""),L("mm","mm","millimetre","si",1e-3,""),L("cm","cm","centimetre","si",1e-2,""),
+  L("m","m","metre","si",1,""),L("km","km","kilometre","si",1e3,"1,000 m"),
+  L("thou","thou","thou (mil)","both",2.54e-5,"0.001 in"),L("in","in","inch","both",0.0254,"25.4 mm exactly"),
+  L("ft","ft","foot","both",0.3048,"12 in · 0.3048 m exactly"),L("yd","yd","yard","both",0.9144,"3 ft"),
+  L("rod","rd","rod","both",5.0292,"16½ ft"),L("ch","ch","chain","both",20.1168,"66 ft · 100 links"),
+  L("fur","fur","furlong","both",201.168,"660 ft · 10 chains"),L("mi","mi","mile","both",1609.344,"5,280 ft · 1,609.344 m exactly"),
+  L("ftm","ftm","fathom","other",1.8288,"6 ft · water depth"),L("nmi","nmi","nautical mile","other",1852,"1,852 m exactly")]},
+ {id:"area",name:"Area",def:"acre",units:[
+  L("mm2","mm²","square millimetre","si",1e-6,""),L("cm2","cm²","square centimetre","si",1e-4,""),L("m2","m²","square metre","si",1,""),
+  L("ha","ha","hectare","si",1e4,"10,000 m² · 2.471 acres"),L("km2","km²","square kilometre","si",1e6,"100 ha"),
+  L("in2","in²","square inch","both",6.4516e-4,""),L("ft2","ft²","square foot","both",0.09290304,"144 in²"),
+  L("yd2","yd²","square yard","both",0.83612736,"9 ft²"),L("acre","ac","acre","both",4046.8564224,"43,560 ft²"),
+  L("mi2","mi²","square mile","both",2589988.110336,"640 acres · one section"),
+  L("sq","sq","square (roofing)","other",9.290304,"100 ft²")]},
+ {id:"volume",name:"Volume",def:"gal",units:[
+  L("ml","mL","millilitre","si",1e-3,"1 cm³"),L("l","L","litre","si",1,""),L("m3","m³","cubic metre","si",1e3,"1,000 L"),
+  L("tsp","tsp","teaspoon","us",0.00492892159375,"⅓ tbsp · 4.93 mL"),L("tbsp","tbsp","tablespoon","us",0.01478676478125,"3 tsp · 14.79 mL"),
+  L("floz","fl oz","fluid ounce","us",0.0295735295625,"2 tbsp · 29.57 mL"),L("cup","cup","cup","us",0.2365882365,"8 fl oz · 236.6 mL"),
+  L("pt","pt","pint","us",0.473176473,"2 cups · 16 fl oz"),L("qt","qt","quart","us",0.946352946,"2 pints · 32 fl oz"),
+  L("gal","gal","gallon","us",3.785411784,"231 in³ · 3.785411784 L exactly"),L("bbl","bbl","barrel (oil)","us",158.987294928,"42 US gal"),
+  L("dqt","dry qt","dry quart","usdry",1.101220942715,"⅛ peck"),L("pk","pk","peck","usdry",8.80976754172,"¼ bushel"),
+  L("bu","bu","bushel","usdry",35.23907016688,"2,150.42 in³"),
+  L("in3","in³","cubic inch","both",0.016387064,""),L("ft3","ft³","cubic foot","both",28.316846592,"1,728 in³ · 7.48 US gal"),
+  L("yd3","yd³","cubic yard","both",764.554857984,"27 ft³"),L("acft","ac·ft","acre-foot","both",1233481.83754752,"43,560 ft³ · 325,851 US gal"),
+  L("ifloz","imp fl oz","imperial fluid ounce","imp",0.0284130625,"28.41 mL"),L("ipt","imp pt","imperial pint","imp",0.56826125,"20 imp fl oz"),
+  L("iqt","imp qt","imperial quart","imp",1.1365225,"2 imp pints"),L("igal","imp gal","imperial gallon","imp",4.54609,"4.54609 L exactly · 1.2 US gal")]},
+ {id:"mass",name:"Weight",def:"lb",units:[
+  L("mg","mg","milligram","si",1e-6,""),L("g","g","gram","si",1e-3,""),L("kg","kg","kilogram","si",1,""),
+  L("t","t","tonne (metric ton)","si",1e3,"1,000 kg"),
+  L("gr","gr","grain","both",6.479891e-5,"1/7,000 lb · bullets, powder"),L("oz","oz","ounce","both",0.028349523125,"1/16 lb · 28.35 g"),
+  L("lb","lb","pound","both",0.45359237,"0.45359237 kg exactly"),
+  L("ston","ton","short ton","us",907.18474,"2,000 lb"),
+  L("st","st","stone","imp",6.35029318,"14 lb"),L("lton","LT","long ton","imp",1016.0469088,"2,240 lb"),
+  L("ozt","oz t","troy ounce","other",0.0311034768,"480 grains · precious metals"),L("ct","ct","carat","other",2e-4,"200 mg")]},
+ {id:"temp",name:"Temperature",def:"F",units:[
+  {id:"C",s:"°C",n:"Celsius",g:"si",to:x=>x+273.15,from:k=>k-273.15,d:"water freezes 0, boils 100 at sea level"},
+  {id:"K",s:"K",n:"kelvin",g:"si",to:x=>x,from:k=>k,d:"absolute zero is 0 K"},
+  {id:"F",s:"°F",n:"Fahrenheit",g:"both",to:x=>(x-32)*5/9+273.15,from:k=>(k-273.15)*9/5+32,d:"water freezes 32, boils 212 at sea level"},
+  {id:"R",s:"°R",n:"Rankine",g:"other",to:x=>x*5/9,from:k=>k*9/5,d:"absolute scale in Fahrenheit degrees"}]},
+ {id:"pressure",name:"Pressure",def:"psi",units:[
+  L("pa","Pa","pascal","si",1,""),L("kpa","kPa","kilopascal","si",1e3,""),L("mpa","MPa","megapascal","si",1e6,""),
+  L("mbar","mbar","millibar","si",100,"1 hPa · weather maps"),L("bar","bar","bar","si",1e5,"100 kPa exactly"),
+  L("psi","psi","pound per square inch","both",6894.757293168,"lbf/in²"),
+  L("ftwc","ft H₂O","foot of water (head)","both",2989.06692,"1 psi ≈ 2.31 ft of head"),
+  L("inwc","in H₂O","inch of water","both",249.08891,"gas lines, HVAC"),L("inhg","inHg","inch of mercury","both",3386.389,"barometers"),
+  L("atm","atm","standard atmosphere","other",101325,"101.325 kPa exactly · sea level"),
+  L("mmhg","mmHg","millimetre of mercury","other",133.322387415,"blood pressure · ≈ 1 torr"),
+  L("mwc","m H₂O","metre of water","other",9806.65,"9.80665 kPa"),L("kgf","kgf/cm²","kilogram-force per cm²","other",98066.5,"technical atmosphere")]},
+ {id:"speed",name:"Speed",def:"mph",units:[
+  L("ms","m/s","metre per second","si",1,""),L("kmh","km/h","kilometre per hour","si",1/3.6,""),
+  L("mph","mph","mile per hour","both",0.44704,"0.44704 m/s exactly"),L("fps","ft/s","foot per second","both",0.3048,""),
+  L("fpm","ft/min","foot per minute","both",0.00508,"air velocity, HVAC"),
+  L("kn","kn","knot","other",1852/3600,"one nautical mile per hour")]},
+ {id:"flow",name:"Flow rate",def:"gpm",units:[
+  L("lps","L/s","litre per second","si",60,""),L("lpm","L/min","litre per minute","si",1,""),
+  L("m3h","m³/h","cubic metre per hour","si",1000/60,""),L("m3s","m³/s","cubic metre per second","si",60000,""),
+  L("gpm","gpm","US gallon per minute","us",3.785411784,"pumps, hose streams, wells"),L("gph","gph","US gallon per hour","us",3.785411784/60,""),
+  L("mgd","MGD","million US gallons per day","us",3785411.784/1440,"municipal supply"),
+  L("cfm","cfm","cubic foot per minute","both",28.316846592,"air handling"),L("cfs","cfs","cubic foot per second","both",1699.01079552,"rivers and streams"),
+  L("igpm","imp gpm","imperial gallon per minute","imp",4.54609,"")]},
+ {id:"energy",name:"Energy",def:"kwh",units:[
+  L("j","J","joule","si",1,""),L("kj","kJ","kilojoule","si",1e3,""),L("mj","MJ","megajoule","si",1e6,""),
+  L("wh","Wh","watt-hour","si",3600,"battery capacity × voltage"),L("kwh","kWh","kilowatt-hour","si",3.6e6,"electric bills"),
+  L("btu","BTU","British thermal unit","both",1055.05585262,"International Table"),L("therm","thm","therm","both",105505585.262,"100,000 BTU · gas bills"),
+  L("ftlb","ft·lbf","foot-pound force","both",1.3558179483314004,""),
+  L("cal","cal","calorie","other",4.184,"thermochemical"),L("kcal","kcal","kilocalorie (food Calorie)","other",4184,"food labels")]},
+ {id:"power",name:"Power",def:"hp",units:[
+  L("w","W","watt","si",1,""),L("kw","kW","kilowatt","si",1e3,""),L("mw","MW","megawatt","si",1e6,""),
+  L("hp","hp","horsepower (mechanical)","both",745.69987158227022,"550 ft·lbf/s"),L("btuh","BTU/h","BTU per hour","both",0.29307107017,"heaters, furnaces"),
+  L("tr","TR","ton of refrigeration","both",3516.8528420667,"12,000 BTU/h · air conditioning"),
+  L("ps","PS","metric horsepower","other",735.49875,"75 kgf·m/s")]},
+ {id:"fuel",name:"Fuel economy",def:"mpg",units:[
+  {id:"kml",s:"km/L",n:"kilometre per litre",g:"si",to:x=>x,from:b=>b,d:""},
+  {id:"l100",s:"L/100 km",n:"litre per 100 km",g:"si",to:x=>100/x,from:b=>100/b,d:"lower is better"},
+  {id:"mpg",s:"mpg",n:"mile per US gallon",g:"us",to:x=>x*1.609344/3.785411784,from:b=>b*3.785411784/1.609344,d:""},
+  {id:"impg",s:"mpg (imp)",n:"mile per imperial gallon",g:"imp",to:x=>x*1.609344/4.54609,from:b=>b*4.54609/1.609344,d:"UK figures run 20% higher than US"}]},
+ {id:"torque",name:"Torque",def:"lbft",units:[
+  L("ncm","N·cm","newton-centimetre","si",0.01,""),L("nm","N·m","newton-metre","si",1,""),
+  L("ozin","ozf·in","ounce-force inch","both",0.00706155181422604,"small fasteners"),
+  L("lbin","lbf·in","pound-force inch","both",0.1129848290276167,"12 lbf·in = 1 lbf·ft"),
+  L("lbft","lbf·ft","pound-force foot","both",1.3558179483314004,"torque wrenches, lug nuts"),
+  L("kgfm","kgf·m","kilogram-force metre","other",9.80665,"older Asian and European specs")]}
+];
+CATS.forEach(c=>c.units.forEach(u=>{if(u.f!==undefined){const f=u.f;u.to=x=>x*f;u.from=b=>b/f;}}));
+
+const $=s=>document.querySelector(s);
+const nav=$("#cats"), val=$("#val"), sel=$("#unit"), out=$("#out"), hint=$("#hint");
+let store={}; try{store=JSON.parse(localStorage.getItem("alx-units")||"{}")||{}}catch(e){store={}}
+const save=()=>{try{localStorage.setItem("alx-units",JSON.stringify(store))}catch(e){}};
+
+let cat=CATS[0];
+const fromHash=(location.hash||"").slice(1);
+cat=CATS.find(c=>c.id===fromHash)||CATS.find(c=>c.id===store.cat)||CATS[0];
+
+function parse(s){
+  s=String(s).trim().replace(/,/g,"").replace(/−/g,"-");
+  if(!s) return NaN;
+  let m=s.match(/^(-?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if(m){const v=+m[2]+(+m[3])/(+m[4]); return m[1]?-v:v;}
+  m=s.match(/^(-?\d*\.?\d+)\s*\/\s*(\d*\.?\d+)$/);
+  if(m) return (+m[1])/(+m[2]);
+  return /^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?Number(s):NaN;
+}
+const SUP={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+function fmt(x){
+  if(!isFinite(x)) return "—";
+  if(x===0) return "0";
+  const a=Math.abs(x);
+  if(a>=1e12||a<1e-6){const [m,e]=x.toExponential(5).split("e");
+    return m.replace(/\.?0+$/,"")+" × 10"+String(+e).split("").map(c=>SUP[c]||c).join("");}
+  const r=Number(x.toPrecision(8));
+  return r.toLocaleString("en-US",{maximumFractionDigits:10});
+}
+function gcd(a,b){return b?gcd(b,a%b):a}
+function frac16(inches){ // returns [whole, num, den] rounded to 1/16
+  let n=Math.round(inches*16), w=Math.floor(n/16), r=n-w*16;
+  if(!r) return [w,0,1]; const g=gcd(r,16); return [w,r/g,16/g];
+}
+function extra(u,v){
+  if(!isFinite(v)) return "";
+  const sg=v<0?"−":"", a=Math.abs(v);
+  if(cat.id==="length"&&u.id==="ft"&&a<1e6){
+    const ti=a*12; let ft=Math.floor(ti/12), [w,nu,de]=frac16(ti-ft*12);
+    if(w>=12){ft++;w-=12;}
+    return sg+ft+" ft "+w+(nu?" "+nu+"/"+de:"")+" in";
+  }
+  if(cat.id==="length"&&u.id==="in"&&a<1e6&&Math.abs(a-Math.round(a))>1e-9){
+    const [w,nu,de]=frac16(a);
+    const s=w&&nu?w+" "+nu+"/"+de:w?String(w):nu?nu+"/"+de:"0";
+    return "≈ "+sg+s+" in, nearest 1/16";
+  }
+  if(cat.id==="mass"&&u.id==="lb"&&a<1e7&&Math.abs(a-Math.round(a))>1e-9){
+    let lb=Math.floor(a), oz=Math.round((a-lb)*16*10)/10; if(oz>=16){lb++;oz-=16;}
+    return sg+lb+" lb "+oz+" oz";
+  }
+  return "";
+}
+
+function drawNav(){
+  nav.innerHTML="";
+  CATS.forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c.name;
+    b.setAttribute("aria-pressed",c===cat?"true":"false");b.onclick=()=>setCat(c);nav.appendChild(b);});
+}
+function drawSelect(){
+  sel.innerHTML="";
+  const groups={}; cat.units.forEach(u=>(groups[u.g]=groups[u.g]||[]).push(u));
+  Object.keys(G).forEach(g=>{ if(!groups[g]) return;
+    const og=document.createElement("optgroup"); og.label=G[g];
+    groups[g].forEach(u=>{const o=document.createElement("option");o.value=u.id;o.textContent=u.n+" ("+u.s+")";og.appendChild(o);});
+    sel.appendChild(og);});
+}
+function state(){return (store[cat.id]=store[cat.id]||{u:cat.def,v:"1"});}
+function setCat(c){
+  cat=c; store.cat=c.id; drawNav(); drawSelect();
+  const st=state(); sel.value=st.u; val.value=st.v;
+  try{history.replaceState(null,"","#"+c.id)}catch(e){}
+  save(); render();
+}
+function copyText(txt,btn){
+  const done=()=>{btn.textContent="Copied";btn.classList.add("done");setTimeout(()=>{btn.textContent="Copy";btn.classList.remove("done")},1200)};
+  const fallback=()=>{const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();
+    try{document.execCommand("copy");done()}catch(e){btn.textContent="Select"}t.remove();};
+  try{ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(done,fallback);} else fallback(); }catch(e){fallback()}
+}
+function render(){
+  const st=state(); st.u=sel.value; st.v=val.value; save();
+  const x=parse(val.value), src=cat.units.find(u=>u.id===sel.value)||cat.units[0];
+  const ok=isFinite(x);
+  hint.textContent=ok?"Fractions work too: 3/8 or 5 1/2.":"Enter a number, such as 12, 0.5, 3/8 or 5 1/2.";
+  hint.classList.toggle("bad",!ok);
+  const base=ok?src.to(x):NaN;
+  out.innerHTML="";
+  const groups={}; cat.units.forEach(u=>(groups[u.g]=groups[u.g]||[]).push(u));
+  Object.keys(G).forEach(g=>{ if(!groups[g]) return;
+    const sec=document.createElement("section"); sec.className="group";
+    const h=document.createElement("h2"); h.textContent=G[g]; sec.appendChild(h);
+    groups[g].forEach(u=>{
+      const v=ok?(u===src?x:u.from(base)):NaN, isSrc=u===src;
+      const row=document.createElement("div"); row.className="u"+(isSrc?" src":"");
+      const pick=document.createElement("button"); pick.type="button"; pick.className="pick";
+      pick.setAttribute("aria-label","Convert from "+u.n);
+      const vv=document.createElement("div"); vv.className="v"; vv.textContent=fmt(v);
+      const sy=document.createElement("span"); sy.className="sym"; sy.textContent=u.s; vv.appendChild(sy);
+      if(isSrc){const t=document.createElement("span");t.className="tag";t.textContent="From";vv.appendChild(t);}
+      pick.appendChild(vv);
+      const ex=extra(u,v); if(ex){const e=document.createElement("div");e.className="extra";e.textContent=ex;pick.appendChild(e);}
+      const nn=document.createElement("div"); nn.className="n";
+      const b=document.createElement("b"); b.textContent=u.n; nn.appendChild(b);
+      if(u.d) nn.appendChild(document.createTextNode(" · "+u.d));
+      pick.appendChild(nn);
+      pick.onclick=()=>{ if(isSrc||!isFinite(v)) return; sel.value=u.id; val.value=String(Number(v.toPrecision(8))); render(); val.focus(); };
+      const cp=document.createElement("button"); cp.type="button"; cp.className="copy"; cp.textContent="Copy";
+      cp.setAttribute("aria-label","Copy "+u.n+" value");
+      cp.onclick=()=>copyText(fmt(v).replace(/,/g,"")+" "+u.s,cp);
+      row.appendChild(pick); row.appendChild(cp); sec.appendChild(row);
+    });
+    out.appendChild(sec);
+  });
+}
+val.addEventListener("input",render); sel.addEventListener("change",render);
+window.addEventListener("hashchange",()=>{const c=CATS.find(c=>c.id===location.hash.slice(1)); if(c&&c!==cat) setCat(c);});
+setCat(cat);
+})();
+</script>
+</body>
+</html>

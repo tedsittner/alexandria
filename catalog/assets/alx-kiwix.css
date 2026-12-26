@@ -1,0 +1,56 @@
+/* Kiwix's own pages in the November 2026 design: the reader's top bar (/kiwix/viewer) and the search results
+   (/kiwix/search). nginx links this file in (snippets/alx-chrome.conf); the books' own pages are not touched.
+   Kiwix 3.8.2 / libkiwix 14.2: selectors follow its skin/taskbar.css and templates/search_result.html. */
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-Regular.woff) format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-Bold.woff) format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Literata"; src: url(fonts/literata.woff) format("woff"); font-weight: 400 700; font-display: swap; }
+:root { --ink1h: #213550; --ink3: #c3bcae; --veil: rgba(20, 34, 51, .9); --ink0: #142233; --ink1: #1b2c40; --rule: #2b3f56; --paper: #ece4d3; --dim: #9eabbb; --gold: #d9a646;
+  --sans: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif; --serif: "Literata", Georgia, serif; color-scheme: dark; }
+
+/* ---- the reader's top bar */
+.kiwix #kiwixtoolbar { background: var(--ink0) !important; border-bottom: 1px solid var(--rule) !important; padding: 8px 10px !important;
+  align-items: center; gap: 8px; font-family: var(--sans); }
+.kiwix #kiwixtoolbar #kiwixsearchform input[type='text'] { height: 42px !important; background-color: var(--ink1) !important; color: var(--paper) !important;
+  border: 1px solid var(--rule) !important; border-radius: 10px !important; font: 16px/1.2 var(--sans) !important; padding: 2px 10px 2px 34px !important; }
+.kiwix #kiwixtoolbar #kiwixsearchform input[type='text']::placeholder { color: var(--dim); }
+.kiwixsearch { height: 42px !important; }
+label[for=kiwixsearchbox] { line-height: 42px !important; left: 10px !important; filter: grayscale(1) brightness(1.6); }
+.kiwix #kiwixtoolbar button, .kiwix #kiwixtoolbar input[type="submit"] { height: 42px !important; min-width: 42px; border: 1px solid var(--rule) !important;
+  border-radius: 10px !important; background-color: var(--ink1) !important; color: var(--paper) !important; font: 16px/1 var(--sans) !important; padding: 2px 10px !important; }
+#kiwix_serve_taskbar_home_button button { max-width: 22ch; }
+label[for="kiwix_button_show_toggle"], label[for="kiwix_button_show_toggle"] img { height: 42px !important; }
+label[for="kiwix_button_show_toggle"] img { filter: invert(.85); }
+#uiLanguageSelectorButton { filter: invert(.85); opacity: .7; height: 26px; margin-left: 6px; }
+.kiwix .kiwix_centered { max-width: 900px; }
+.kiwix_button_cont > a { vertical-align: middle; }
+body > .loader { background: var(--veil) !important; color: var(--paper); font-family: var(--sans); }
+/* the suggestions under the search box */
+.autoComplete_wrapper > ul { background: var(--ink1) !important; border: 1px solid var(--rule) !important; border-radius: 10px !important; color: var(--paper) !important; }
+.autoComplete_wrapper > ul > li { background: none !important; color: var(--paper) !important; font-family: var(--sans) !important; border-bottom: 1px solid var(--rule); }
+.autoComplete_wrapper > ul > li[aria-selected="true"], .autoComplete_wrapper > ul > li:hover { background: var(--ink1h) !important; }
+.autoComplete_wrapper > ul > li mark { background: none !important; color: var(--paper) !important; text-decoration: underline; text-decoration-color: var(--gold); }
+a.suggest { color: var(--paper) !important; font-size: 16px !important; }
+
+/* ---- the search results page */
+body.alx-ksearch, html:has(.results) body { background: var(--ink0) !important; color: var(--paper) !important; font: 16px/1.45 var(--sans) !important;
+  margin: 0 !important; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)) !important; max-width: 900px; }
+html:has(.results) { background: var(--ink0); }
+.alx-kbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14.5px; color: var(--dim); margin-bottom: 12px; }
+.alx-kbar a { color: var(--dim) !important; text-decoration: none !important; padding: 6px 0; }
+.header { font: 600 19px/1.35 var(--serif) !important; color: var(--paper); margin: 4px 0 10px; }
+.header b { font-weight: 700; }
+.results { font-size: 16px !important; }
+.results ul { border-top: 1px solid var(--rule); }
+.results li { margin: 0 !important; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.results a, .results a:visited { color: var(--paper) !important; font-weight: 700; font-size: 17px !important; text-decoration: none !important; }
+.results a:hover { text-decoration: underline !important; text-decoration-color: var(--gold) !important; }
+cite { color: var(--ink3); font-size: 15px !important; margin-top: 4px; }
+cite b { color: var(--paper); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+.book-title { color: var(--gold) !important; font-size: 13.5px !important; margin-top: 4px; }
+.informations { color: var(--dim) !important; font-size: 13px !important; }
+.footer a, .footer span { color: var(--paper) !important; border: 1px solid var(--rule); border-radius: 8px; min-width: 42px; min-height: 42px; line-height: 30px; margin: 0 6px 6px 0 !important; }
+.footer a:hover, .footer .selected { background: var(--ink1) !important; }
+.footer .selected { border-color: var(--paper); font-weight: 700; }
+/* Daylight (13 Nov 2026): the same palette as alx.css, turned on by data-theme="light" on <html> (assets/theme.js). */
+:root[data-theme="light"] { --ink0: #f4efe3; --ink1: #fffdf8; --ink1h: #ebe4d3; --rule: #d3c9b3; --paper: #142233; --dim: #47586c;
+  --gold: #85600a; --ink3: #37465a; --veil: rgba(244, 239, 227, .92); color-scheme: light; }

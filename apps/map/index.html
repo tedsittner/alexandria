@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/assets/theme.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Map</title>
+<link rel="stylesheet" href="/files/reference/maplibre-gl.css">
+<style>
+  :root { --bg:#141615; --panel:rgba(20,22,21,.92); --ink:#ECEAE5; --muted:#9D9A94; --line:#2E312F; --accent:#E8B65A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  #mapwrap { position:fixed; left:0; right:0; top:var(--top, 52px); bottom:var(--bot, 120px); }
+  #map { position:absolute; inset:0; }
+  .bar { position:fixed; top:0; left:0; right:0; z-index:4; display:flex; gap:8px; align-items:center;
+    padding:calc(env(safe-area-inset-top) + 7px) max(12px, env(safe-area-inset-right)) 7px max(12px, env(safe-area-inset-left));
+    background:var(--panel); border-bottom:1px solid var(--line); }
+  .bar .title { font:700 19px/1.2 var(--f-display, Georgia, serif); margin-right:auto; }
+  button, .bar a.btn { font:inherit; font-size:14px; color:var(--ink); background:#222523; border:1px solid var(--line);
+    border-radius:6px; padding:7px 11px; cursor:pointer; text-decoration:none; }
+  button:active { background:#2c302d; }
+  .coord { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:14px; user-select:text; }
+  .label { color:var(--muted); font:12px/1.3 var(--f-body, sans-serif); text-transform:uppercase; letter-spacing:.06em; }
+  /* the readout just above the bottom bar: crosshair position, your position when the GPS is on, the scale */
+  #strip { position:fixed; z-index:4; left:0; right:0; bottom:var(--tabh, 64px); display:flex; align-items:center; gap:6px 14px; flex-wrap:nowrap; font-variant-numeric:tabular-nums;
+    padding:6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); background:var(--panel); border-top:1px solid var(--line); }
+  #strip .where { flex:1 1 220px; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  /* one line each, so moving the map never changes the strip's height (a height change mid-gesture would stop the drag) */
+  #strip .row { display:flex; align-items:baseline; gap:8px; flex-wrap:nowrap; white-space:nowrap; overflow:hidden; min-width:0; }
+  #strip .row > span { flex:none; } #strip .row > .fill { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  #strip .dms { color:var(--muted); font-size:12.5px; }
+  #strip #scale { flex:none; width:118px; display:flex; align-items:center; justify-content:flex-end; }
+  #strip .maplibregl-ctrl-scale { margin:0; background:transparent; color:var(--ink); border-color:var(--ink); font:12px var(--f-body, sans-serif); }
+  #me { color:var(--ink); }
+  #me[hidden] { display:none; }
+  #me .label { color:var(--accent); }
+  #me-info { color:var(--muted); font:12.5px/1.35 var(--f-body, sans-serif); }
+  #me-info a, #msg a { color:var(--accent); }
+  #msg { color:var(--muted); font:12.5px/1.35 var(--f-body, sans-serif); }
+  #msg:empty { display:none; }
+  #msg.err { color:#E2645A; }
+  .cross { position:absolute; z-index:1; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; pointer-events:none; }
+  .cross::before, .cross::after { content:""; position:absolute; background:var(--accent); box-shadow:0 0 2px #000; }
+  .cross::before { left:10px; top:0; width:2px; height:22px; } .cross::after { top:10px; left:0; height:2px; width:22px; }
+  /* the lower-right buttons, dark to match */
+  .maplibregl-ctrl-group { background:var(--panel); border:1px solid var(--line); box-shadow:0 1px 4px rgba(0,0,0,.4) !important; }
+  .maplibregl-ctrl-group button { width:44px; height:44px; background:transparent; border:0; border-radius:0; padding:0; color:var(--ink); }
+  .maplibregl-ctrl-group button + button { border-top:1px solid var(--line); }
+  .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter:invert(.92); }
+  .maplibregl-ctrl-group button.on { color:var(--accent); }
+  .maplibregl-ctrl-group button svg { display:block; margin:auto; }
+  .maplibregl-ctrl-bottom-right { right:env(safe-area-inset-right); }
+  /* pop-ups beside the buttons: layers and go to; tapping the map closes them */
+  .pop { position:absolute; z-index:5; right:calc(64px + env(safe-area-inset-right)); bottom:10px; width:min(340px, calc(100vw - 88px));
+    max-height:calc(100% - 20px); overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:6px 12px 10px; box-shadow:0 6px 18px rgba(0,0,0,.45); }
+  .pop[hidden] { display:none; }
+  .pop h2 { margin:8px 0 4px; font:700 12px var(--f-body, sans-serif); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .pop .x { float:right; margin-top:4px; padding:2px 10px; }
+  #goto form { display:flex; gap:6px; margin-top:6px; }
+  #goto input { flex:1; min-width:0; font:inherit; font-size:16px; color:var(--ink); background:#1b1e1c; border:1px solid var(--line); border-radius:6px; padding:8px 9px; }
+  #goto .hint { margin:6px 0 0; color:var(--muted); font-size:12.5px; }
+  #goto .hint.err { color:#E2645A; }
+  #info { position:absolute; z-index:3; left:max(10px, env(safe-area-inset-left)); bottom:10px; width:min(420px, calc(100% - 84px)); max-height:calc(100% - 20px); overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px 10px; font-size:14px; box-shadow:0 6px 18px rgba(0,0,0,.45); }
+  .maplibregl-ctrl-scale { background:var(--panel); color:var(--ink); border-color:var(--ink); }
+  .place { width:14px; height:14px; border-radius:50%; background:var(--accent); border:2px solid #000; }
+  button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+  #layers label { display:flex; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  #layers label:last-of-type { border-bottom:0; }
+  #layers input[type=checkbox], #layers input[type=radio] { flex:none; width:22px; height:22px; margin:0; accent-color:var(--accent); }
+  #layers label[hidden] { display:none; }
+  #layers .sub { display:block; color:var(--muted); font-size:12.5px; }
+  .key { display:grid; grid-template-columns:18px 1fr; gap:4px 8px; align-items:center; margin:4px 0 2px 32px; font-size:12.5px; color:var(--muted); }
+  .key[hidden] { display:none; }
+  .key i { width:16px; height:12px; border-radius:2px; border:1px solid rgba(255,255,255,.25); }
+  #info[hidden] { display:none; }
+  #info h3 { margin:6px 0 2px; font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  #info p { margin:2px 0; }
+  #info .dim { color:var(--muted); font-size:13px; }
+  #info .close { float:right; padding:2px 9px; }
+  .maplibregl-user-location-dot, .maplibregl-user-location-dot::before { background-color:#4AA3FF; }
+  .maplibregl-user-location-accuracy-circle { background-color:rgba(74,163,255,.18); border:1px solid rgba(74,163,255,.6); }
+  .tabbar { position:fixed; left:0; right:0; bottom:0; z-index:6; background:color-mix(in srgb, var(--bg) 94%, black); border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px); }
+  .tabbar nav { max-width:640px; margin:0 auto; display:grid; grid-template-columns:repeat(6, 1fr); }
+  .tabbar a { display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 0 10px; font:13px/1.2 var(--f-body, sans-serif); color:var(--muted); text-decoration:none; }
+  .tabbar a[aria-current="page"] { color:var(--ink); font-weight:700; }
+  .tabbar svg { width:24px; height:24px; }
+  /* "Show on map": quick picks, place rows with their badge and a count of what's in view */
+  #layers .ptitle { margin:8px 0 8px; font:700 18px/1.2 var(--f-display, Georgia, serif); color:var(--ink); text-transform:none; letter-spacing:0; }
+  .picks { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px; }
+  .picks button { padding:6px 12px; border-radius:999px; font-size:13.5px; }
+  #layers label.prow { align-items:center; padding:7px 0; }
+  #layers .prow img { flex:none; width:22px; height:22px; }
+  #layers .prow > span { flex:1; min-width:0; }
+  #layers .prow .n { flex:none; min-width:2.6em; text-align:right; color:var(--muted); font:500 12.5px var(--f-body, sans-serif); font-variant-numeric:tabular-nums; }
+  #layers .foot { margin:8px 0 2px; color:var(--muted); font-size:12.5px; }
+  /* search: the box in the top bar, its results just under it */
+  #find { flex:1 1 300px; max-width:460px; margin:0; }
+  #fq { width:100%; font:inherit; font-size:16px; color:var(--ink); background:#1b1e1c; border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
+  #fq:focus { outline:none; border-color:var(--accent); }
+  #found { position:fixed; z-index:7; top:var(--top, 52px); left:max(8px, env(safe-area-inset-left)); width:min(520px, calc(100vw - 16px));
+    max-height:min(62vh, calc(100vh - var(--top, 52px) - 90px)); overflow:auto; background:var(--panel); border:1px solid var(--line); border-top:0;
+    border-radius:0 0 10px 10px; box-shadow:0 8px 20px rgba(0,0,0,.5); }
+  #found[hidden] { display:none; }
+  #found button { display:flex; width:100%; align-items:baseline; gap:10px; text-align:left; background:transparent; border:0; border-bottom:1px solid var(--line);
+    border-radius:0; padding:10px 12px; }
+  #found button:last-child { border-bottom:0; }
+  #found button[aria-selected="true"], #found button:hover { background:#262a27; }
+  #found .nm { flex:1; min-width:0; }
+  #found .nm b { font-weight:600; }
+  #found .sub { display:block; color:var(--muted); font-size:12.5px; }
+  #found .km { flex:none; color:var(--muted); font-size:12.5px; font-variant-numeric:tabular-nums; }
+  #found .none { padding:10px 12px; color:var(--muted); font-size:13.5px; }
+  .found-pin { width:18px; height:18px; border-radius:50%; background:var(--accent); border:3px solid #fff; box-shadow:0 0 0 1.5px #000, 0 1px 5px rgba(0,0,0,.6); }
+  .bar .title { margin-right:10px; }
+  #find { margin-right:auto; }
+  @media (max-width:600px) { .bar .title { display:none; } #find { max-width:none; } }
+  @media (max-height:520px) { .tabbar a { padding:6px 0 6px; } .tabbar a span { font-size:12px; } #strip .dms { display:none; } }
+</style>
+<link rel="stylesheet" href="/assets/alx-apps.css"><style>:root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--tape:#6db3d9;--accent:#6db3d9;--tint:color-mix(in srgb,#6db3d9 13%,#1b2c40)}:root[data-theme="light"]{--tape:#17658f;--accent:#17658f;--tint:color-mix(in srgb,#17658f 13%,#fffdf8)}:root[data-theme="light"] button,:root[data-theme="light"] .bar a.btn,:root[data-theme="light"] #goto input{background:#fffdf8}:root[data-theme="light"] button:active{background:#ebe4d3}:root[data-theme="light"] #msg.err,:root[data-theme="light"] #goto .hint.err{color:#b23a24}:root[data-theme="light"] .key i{border-color:rgba(20,34,51,.35)}</style>
+<!-- alx-design 2026-11 -->
+</head>
+<body>
+<div class="bar">
+  <span class="title">Map</span>
+  <form id="find" role="search" autocomplete="off">
+    <input id="fq" type="search" enterkeyhint="search" spellcheck="false" autocapitalize="off" placeholder="Search places, streets, peaks&hellip;" aria-label="Search the map" aria-controls="found">
+  </form>
+  <a class="btn" href="/item/topo/">Topo maps</a>
+</div>
+
+<div id="found" role="listbox" hidden></div>
+<div id="mapwrap">
+<div id="map"></div>
+<div class="cross" aria-hidden="true"></div>
+
+<div id="layers" class="pop" hidden>
+  <button class="x" type="button" data-close aria-label="Close">&times;</button>
+  <h2 class="ptitle">Show on map</h2>
+  <div class="picks" role="group" aria-label="Quick picks"><button type="button" data-pick="emergency">Emergency</button><button type="button" data-pick="water">Water</button><button type="button" data-pick="supplies">Supplies</button><button type="button" data-pick="food">Food trees</button><button type="button" data-pick="res">Resources</button><button type="button" data-pick="all">All</button><button type="button" data-pick="none">None</button></div>
+  <h2>Base map</h2>
+  <label><input type="radio" name="base" value="aerial"><span>Aerial photos<span class="sub">USDA NAIP imagery</span></span></label>
+  <label><input type="radio" name="base" value="streets"><span>Street map<span class="sub">OpenStreetMap: North America street by street; the rest of the world, towns and main roads</span></span></label>
+  <label id="names-row"><input type="checkbox" id="names"><span>Names on the aerial photos<span class="sub">Place, road and water names from the street map</span></span></label>
+  <h2>Map style</h2>
+  <label><input type="checkbox" data-layer="relief"><span>Shaded relief<span class="sub">Hills and valleys in Washington, Oregon, Idaho and Montana. Clearest over the street map</span></span></label>
+  <label><input type="checkbox" data-layer="contour"><span>Contour lines<span class="sub">Every 200 ft, the 1,000 ft lines labeled. Zoom in to 11+ (1,000 ft lines from 9)</span></span></label>
+  <label><input type="checkbox" data-place="cropfill"><span>Orchard, vineyard and berry areas (colored)<span class="sub">USDA 2025 crop map. Zoom in to 8+</span></span></label>
+  <div class="key" id="key-cropfill" hidden>
+    <i style="background:#5FB04F"></i><span>Orchards: fruit and nut trees</span>
+    <i style="background:#A866D6"></i><span>Vineyards</span>
+    <i style="background:#5A7BE0"></i><span>Berries and asparagus</span>
+  </div>
+  <h2>Emergency help</h2>
+  <div data-group="emergency"></div>
+  <h2>Water</h2>
+  <div data-group="water"></div>
+  <h2>Supplies &amp; camping</h2>
+  <div data-group="supplies"></div>
+  <h2>Food that keeps growing (2025 crop maps)</h2>
+  <div data-group="food"></div>
+  <h2>Natural resources</h2>
+  <div data-group="res"></div>
+  <h2>Earthquake, tsunami, slides, volcanoes &middot; tap the map to identify</h2>
+  <label><input type="checkbox" data-layer="tsunami"><span>Tsunami<span class="sub">Washington DNR: modeled flood depth, walking routes, assembly places, first wave arrival. Zoom in to 8+ for depths. Blue with no depth color still floods: depths aren&rsquo;t mapped everywhere</span></span></label>
+  <div class="key" id="key-tsunami" hidden>
+    <i style="background:#F6C667"></i><span>Under 3 ft deep</span>
+    <i style="background:#EE8A3C"></i><span>3&ndash;9 ft</span>
+    <i style="background:#D8402F"></i><span>9&ndash;18 ft</span>
+    <i style="background:#7E1230"></i><span>18 ft and deeper</span>
+    <i style="background:#5BC0DE"></i><span>Hazard area, depth not shown</span>
+    <i style="background:#2FBF71"></i><span>Walking route, assembly place</span>
+  </div>
+  <label><input type="checkbox" data-layer="landslide"><span>Landslides<span class="sub">Washington DNR: mapped slides across the state. Slopes likely to slide are only studied south of about Seattle (zoom in to 10+); no slope color farther north means no data, not safe ground</span></span></label>
+  <div class="key" id="key-landslide" hidden>
+    <i style="background:#A4442E"></i><span>Mapped landslide</span>
+    <i style="background:#C9925A"></i><span>Debris fan or rockfall</span>
+    <i style="background:#E8772E"></i><span>Slope: high susceptibility</span>
+    <i style="background:#EFC75E"></i><span>Slope: moderate (zoom in to 12+)</span>
+  </div>
+  <label><input type="checkbox" data-layer="liquefy"><span>Soft ground in an earthquake<span class="sub">Washington DNR: how likely the ground is to turn soft (liquefaction)</span></span></label>
+  <div class="key" id="key-liquefy" hidden>
+    <i style="background:#B3202A"></i><span>High</span>
+    <i style="background:#E46B3A"></i><span>Moderate, or moderate to high</span>
+    <i style="background:#F0C35A"></i><span>Low to moderate</span>
+    <i style="background:#7FB57A"></i><span>Low or very low</span>
+    <i style="background:#8C6BB1"></i><span>Peat: soft ground that shakes hard</span>
+  </div>
+  <label><input type="checkbox" data-layer="faults"><span>Faults and earthquakes<span class="sub">Washington DNR: active faults and folds, and earthquakes of magnitude 3 and up</span></span></label>
+  <div class="key" id="key-faults" hidden>
+    <i style="background:#E0322B"></i><span>Fault that moved in the last 15,000 years</span>
+    <i style="background:#F08A24"></i><span>Older active fault</span>
+    <i style="background:#C77DD6"></i><span>Fold</span>
+    <i style="background:#FFD84D"></i><span>Earthquake; bigger circle, bigger quake</span>
+  </div>
+  <label><input type="checkbox" data-layer="volcano"><span>Volcano hazard zones<span class="sub">USGS and Washington DNR: Baker, Glacier Peak, Rainier, St. Helens and Adams. Tap for what to do</span></span></label>
+  <div class="key" id="key-volcano" hidden>
+    <i style="background:#D8402F"></i><span>Near the volcano</span>
+    <i style="background:#8B5A2B"></i><span>Lahar: volcanic mudflow</span>
+    <i style="background:#C8A26A"></i><span>Sediment after an eruption</span>
+    <i style="background:#6E3B6E"></i><span>Lava flows</span>
+    <i style="background:#9A9A9A"></i><span>Ash fall</span>
+  </div>
+  <h2>Other layers &middot; tap the map to identify</h2>
+  <label><input type="checkbox" data-layer="flood"><span>Flood zones<span class="sub">FEMA, for the counties you add</span></span></label>
+  <div class="key" id="key-flood" hidden>
+    <i style="background:#1F5FBF"></i><span>Floodway: keep clear, deepest fast water</span>
+    <i style="background:#3D8BEA"></i><span>1% a year (100-year flood)</span>
+    <i style="background:#8E5BE0"></i><span>1% a year, coastal with waves</span>
+    <i style="background:#E8B65A"></i><span>0.2% a year (500-year flood)</span>
+  </div>
+  <label><input type="checkbox" data-layer="soils"><span>Soils<span class="sub">NRCS soil survey; color shows drainage. Zoom in to 10+</span></span></label>
+  <div class="key" id="key-soils" hidden>
+    <i style="background:#D9B26A"></i><span>Well or excessively drained</span>
+    <i style="background:#9FBF6A"></i><span>Moderately well drained</span>
+    <i style="background:#5FA3A0"></i><span>Somewhat poorly drained</span>
+    <i style="background:#3F6FB0"></i><span>Poorly or very poorly drained</span>
+  </div>
+  <label><input type="checkbox" data-layer="aero"><span>Aeronautical charts<span class="sub">FAA Seattle sectional; the Seattle and Portland terminal area charts from zoom 10. A reference copy: charts expire every 56 days, not for navigation</span></span></label>
+  <label><input type="checkbox" data-layer="chart"><span>Nautical charts<span class="sub">NOAA charts: depths in feet, buoys, lights, hazards. Not for navigation</span></span></label>
+  <div class="key" id="key-chart" hidden>
+    <i style="background:#B9C98A"></i><span>Dries at low tide</span>
+    <i style="background:#73A7D9"></i><span>0&ndash;6 ft</span>
+    <i style="background:#9CC3E6"></i><span>6&ndash;16 ft</span>
+    <i style="background:#C3DCF0"></i><span>16&ndash;33 ft</span>
+    <i style="background:#E8F1F8"></i><span>Deeper than 33 ft</span>
+    <i style="background:#1A1A1A;border-radius:50%"></i><span>Rock, wreck or obstruction</span>
+    <i style="background:#E040C0;border-radius:50%"></i><span>Light</span>
+  </div>
+  <p class="foot">Numbers are places in the current view. Tap a mark for its details.</p>
+</div>
+
+<div id="goto" class="pop" hidden>
+  <button class="x" type="button" data-close aria-label="Close">&times;</button>
+  <h2>Go to coordinates</h2>
+  <form>
+    <input id="q" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="47.6062, -122.3321" aria-label="Latitude and longitude">
+    <button type="submit">Go</button>
+  </form>
+  <p class="hint" id="q-hint">Latitude then longitude: decimal degrees (47.6062, -122.3321) or degrees, minutes and seconds (47 36 22 N, 122 19 56 W).</p>
+</div>
+<div id="info" hidden></div>
+</div>
+
+<div id="strip">
+  <div class="where">
+    <div class="coord row" id="me" hidden><span class="label">You are here</span><span id="me-dd">&ndash;</span><span id="me-info" class="fill"></span></div>
+    <div class="coord row"><span class="label">Crosshair</span><span id="dd">&ndash;</span><span class="dms">zoom <span id="z">&ndash;</span></span></div>
+    <div class="coord row"><span class="dms fill" id="dms">&ndash;</span></div>
+    <div id="msg"></div>
+  </div>
+  <div id="scale"></div>
+</div>
+
+<div class="tabbar"><nav aria-label="Main"><a href="/"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span>Library</span></a><a href="/search/"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Search</span></a><a href="/map/" aria-current="page"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3L3 5.5v15L9 18l6 3 6-2.5v-15L15 6 9 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Map</span></a><a href="/tools/"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Tools</span></a><a href="/mail/"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg><span>Mail</span></a><a href="/ask/"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v10H10l-4 4v-4H5z"/><path d="M10 9.2a2 2 0 113 1.7c-.6.3-1 .8-1 1.5"/><path d="M12 13.8v.1"/></svg><span>Ask</span></a></nav></div>
+
+<script src="/files/reference/maplibre-gl.js"></script>
+<script src="/files/reference/pmtiles.js"></script>
+<script>
+(function () {
+  var LAYERS = [
+    { id: 'wa',        file: '/files/maps/naip/wa-z16.pmtiles' },
+    { id: 'id',        file: '/files/maps/naip/id-z16.pmtiles', optional: true },   // Idaho, Oregon, Montana: each shows
+    { id: 'or',        file: '/files/maps/naip/or-z16.pmtiles', optional: true },   // once its file is on the Pi
+    { id: 'mt',        file: '/files/maps/naip/mt-z16.pmtiles', optional: true }
+  ];
+  var PLACES = {
+    a:          { center: [{{MAP_A_LON}}, {{MAP_A_LAT}}], zoom: 13 },   // ALX_MAP_A_* in site.local.env (filled in by map-install.sh)
+    b:          { center: [{{MAP_B_LON}}, {{MAP_B_LAT}}], zoom: 13 },   // ALX_MAP_B_*
+    wa:         { center: [-114.4, 45.6],      zoom: 5 }       // Washington, Oregon, Idaho and Montana
+  };
+  var msg = document.getElementById('msg');
+  function say(t, err) { msg.textContent = t; msg.className = err ? 'err' : ''; }
+
+  if (!window.maplibregl || !window.pmtiles) {
+    say('The map library did not load. Check that /files/reference/ is reachable.', true);
+    return;
+  }
+
+  var protocol = new pmtiles.Protocol();
+  maplibregl.addProtocol('pmtiles', protocol.tile);
+
+  var map;
+  try {
+    map = new maplibregl.Map({
+      container: 'map',
+      style: { version: 8, sources: {},
+        glyphs: location.origin + '/files/maps/fonts/{fontstack}/{range}.pbf',
+        sprite: location.origin + '/files/maps/styles/osm-bright/sprite',
+        layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#1b1d1c' } }] },
+      center: PLACES.wa.center, zoom: PLACES.wa.zoom, maxZoom: 20,
+      hash: true, attributionControl: false, dragRotate: false, pitchWithRotate: false
+    });
+  } catch (e) {
+    say('This browser cannot draw the map (WebGL is off or unsupported).', true);
+    return;
+  }
+  map.touchZoomRotate.disableRotation();
+  // the street style names an icon for every kind of place; ones its icon set lacks are drawn as nothing
+  map.on('styleimagemissing', function (e) {
+    if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  var scale = new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 });
+  map.addControl(scale, 'bottom-left');
+  document.getElementById('scale').appendChild(scale._container);      // the scale lives in the readout
+
+  // the map area sits between the top bar and the readout + bottom bar; their heights vary with the device
+  // Only when a height really changed, and never in the middle of a drag or pinch: resizing the map stops the gesture
+  // (2 Nov: drags and pinches moved only a little on the tablets).
+  var fitKey = '', fitWait = false;
+  function fit() {
+    var top = document.querySelector('.bar').offsetHeight, tab = document.querySelector('.tabbar').offsetHeight;
+    var bot = tab + document.getElementById('strip').offsetHeight, k = top + ':' + tab + ':' + bot;
+    if (k === fitKey) return;
+    if (map.isMoving()) {
+      if (!fitWait) { fitWait = true; map.once('moveend', function () { fitWait = false; fit(); }); }
+      return;
+    }
+    fitKey = k;
+    var root = document.documentElement.style;
+    root.setProperty('--tabh', tab + 'px');
+    root.setProperty('--top', top + 'px');
+    root.setProperty('--bot', bot + 'px');
+    map.resize();
+  }
+  window.addEventListener('resize', fit);
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(document.getElementById('strip'));
+  fit();
+
+  // ---- the icon buttons on the lower right (added after the location button, so they stack above it)
+  var pops = {};
+  function closePops() { var any = false; Object.keys(pops).forEach(function (k) { if (!pops[k].el.hidden) any = true; pops[k].el.hidden = true; pops[k].btn.classList.remove('on'); pops[k].btn.setAttribute('aria-expanded', 'false'); }); return any; }
+  function iconButton(id, title, svg, onOpen) {
+    return { onAdd: function () {
+        var box = document.createElement('div'), btn = document.createElement('button');
+        box.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+        btn.type = 'button'; btn.title = title; btn.setAttribute('aria-label', title); btn.setAttribute('aria-expanded', 'false');
+        btn.innerHTML = svg; box.appendChild(btn);
+        var el = document.getElementById(id);
+        pops[id] = { el: el, btn: btn };
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var open = el.hidden;
+          closePops();
+          if (open) {
+            // line the pop-up up with its button, as tall as the map allows
+            var w = document.getElementById('mapwrap').getBoundingClientRect(), r = btn.getBoundingClientRect();
+            el.style.bottom = Math.max(10, w.bottom - r.bottom) + 'px';
+            el.style.maxHeight = Math.max(160, r.bottom - w.top - 10) + 'px';
+            el.hidden = false; btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true'); if (onOpen) onOpen();
+            if (id === 'layers' && window.__alxCount) window.__alxCount();
+          }
+        });
+        el.querySelectorAll('[data-close]').forEach(function (x) { x.addEventListener('click', closePops); });
+        return box;
+      }, onRemove: function () {} };
+  }
+  function svgIcon(paths) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>'; }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePops(); });
+
+  // ---- Your location (GPS). Browsers only give a position to https pages, so on http this offers the https address.
+  // Starts only when tapped; follows you until tapped again. No internet is needed, but the first fix can take a
+  // minute or two outdoors, so the timeout is long.
+  var meBox = document.getElementById('me');
+  var meDD = document.getElementById('me-dd'), meInfo = document.getElementById('me-info');
+  var meWait = null, meT0 = 0, meFixed = false, meOn = false;
+  // short readings go on the one-line readout; longer explanations (blocked, no fix) on the message line, which wraps
+  function meText(html) {
+    meBox.hidden = false;
+    var long = html.replace(/<[^>]+>/g, '').replace(/&\w+;/g, 'x').length > 75;
+    meInfo.innerHTML = long ? '' : html;
+    if (long) { msg.innerHTML = html; msg.className = ''; msg.dataset.me = '1'; }
+    else if (msg.dataset.me) { msg.innerHTML = ''; msg.dataset.me = ''; }
+  }
+  function meStopWait() { if (meWait) { clearInterval(meWait); meWait = null; } }
+  function meStart() {
+    meOn = true; meFixed = false; meT0 = Date.now();
+    meDD.textContent = 'Finding you…';
+    meText('Waiting for the GPS; outdoors works best. With no internet the first fix can take a minute or two.');
+    meStopWait();
+    meWait = setInterval(function () {
+      if (!meFixed) meText('Waiting for the GPS&hellip; ' + Math.round((Date.now() - meT0) / 1000) + ' s. Outdoors works best.');
+    }, 1000);
+  }
+  function meStop() { meOn = false; meStopWait(); meBox.hidden = true; if (msg.dataset.me) { msg.innerHTML = ''; msg.dataset.me = ''; } }
+  var geo = null;
+  if (window.isSecureContext && navigator.geolocation) {
+    geo = new maplibregl.GeolocateControl({
+      positionOptions: { enableHighAccuracy: true, timeout: 180000, maximumAge: 0 },
+      trackUserLocation: true, showAccuracyCircle: true, showUserLocation: true,
+      fitBoundsOptions: { maxZoom: 17 }
+    });
+    map.addControl(geo, 'bottom-right');
+    geo.on('trackuserlocationstart', function () { if (!meOn) meStart(); });
+    geo.on('trackuserlocationend', function () {
+      // MapLibre also ends "follow" when you pan by hand (the dot keeps updating); only a tap that turns it off ends ours
+      setTimeout(function () { if (geo._watchState === 'OFF') meStop(); }, 0);
+    });
+    geo.on('geolocate', function (p) {
+      if (!meOn) meStart();
+      var c = p.coords; meStopWait(); meFixed = true;
+      meDD.textContent = c.latitude.toFixed(5) + ', ' + c.longitude.toFixed(5);
+      var bits = ['within ' + Math.max(1, Math.round(c.accuracy * FT)).toLocaleString('en-US') + ' ft'];
+      if (c.altitude != null) bits.push('elevation ' + Math.round(c.altitude * FT).toLocaleString('en-US') + ' ft (GPS)');
+      if (c.speed != null && c.speed > 0.5) bits.push(Math.round(c.speed * 2.23694) + ' mph');
+      bits.push('at ' + new Date(p.timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }));
+      meText(bits.join(' &middot; '));
+    });
+    geo.on('error', function (err) {
+      // only "blocked" ends it; a lost signal or a slow fix keeps watching, and the next reading replaces the message
+      if (err.code === 1) { meStopWait(); meOn = false; }
+      if (meFixed && err.code !== 1) { meText('GPS signal lost for now; still watching. Last position shown.'); return; }
+      meDD.textContent = err.code === 1 ? 'Location blocked' : 'Still looking…';
+      if (err.code === 1) meText('Location is blocked for this page. <b>Android Chrome:</b> tap the icon left of the address &rarr; Permissions &rarr; Location &rarr; Allow. ' +
+        '<b>iPhone:</b> Settings &rarr; Privacy &amp; Security &rarr; Location Services &rarr; Safari Websites &rarr; While Using the App. Then tap the location button again.');
+      else if (err.code === 3) meText('No GPS fix yet; still trying. Go outdoors with a clear view of the sky.');
+      else meText('No position yet; still trying. This device may have no GPS, or location may be off in its settings.');
+    });
+  } else {
+    // plain http (or no GPS): the same button, explaining what's needed
+    map.addControl({ onAdd: function () {
+      var box = document.createElement('div'), btn = document.createElement('button');
+      box.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+      btn.type = 'button'; btn.className = 'maplibregl-ctrl-geolocate'; btn.title = 'Show where you are';
+      btn.innerHTML = '<span class="maplibregl-ctrl-icon" aria-hidden="true"></span>';
+      btn.addEventListener('click', function () {
+        meDD.textContent = '';
+        if (!window.isSecureContext) {
+          var u = 'https://' + location.host + location.pathname + location.search + location.hash;
+          meText('Your location needs the secure address: <a href="' + u + '">open the map at https://' + location.host + '/map/</a>' +
+            ' (the device needs the library certificate once: <a href="/ca/">how</a>).');
+        } else meText('This browser can&rsquo;t give a position.');
+      });
+      box.appendChild(btn); return box;
+    }, onRemove: function () {} }, 'bottom-right');
+  }
+  map.addControl(iconButton('layers', 'Show on map', svgIcon('<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/>')), 'bottom-right');
+  map.addControl(iconButton('goto', 'Go to coordinates', svgIcon('<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0113 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
+    function () { var q = document.getElementById('q'); setTimeout(function () { q.focus(); q.select(); }, 30); }), 'bottom-right');
+
+  // Tile pixel size: read one real tile rather than assume 256 or 512.
+  function tileSize(p, h) {
+    var z = h.minZoom, n = Math.pow(2, z), lat = h.centerLat * Math.PI / 180;
+    var x = Math.floor((h.centerLon + 180) / 360 * n);
+    var y = Math.floor((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n);
+    return p.getZxy(z, x, y).then(function (t) {
+      if (!t || !window.createImageBitmap) return 256;
+      return createImageBitmap(new Blob([t.data])).then(function (b) { return b.width || 256; });
+    }).catch(function () { return 256; });
+  }
+
+  map.on('load', function () {
+    var failed = [];
+    LAYERS.reduce(function (chain, L) {
+      return chain.then(function () {
+        var url = location.origin + L.file;
+        var p = new pmtiles.PMTiles(url);
+        protocol.add(p);
+        return p.getHeader().then(function (h) {
+          return tileSize(p, h).then(function (ts) {
+            map.addSource(L.id, { type: 'raster', url: 'pmtiles://' + url, tileSize: ts });
+            map.addLayer({ id: L.id, type: 'raster', source: L.id, paint: { 'raster-fade-duration': 0 } });
+          });
+        }).catch(function () { if (!L.optional) failed.push(L.file.split('/').pop()); });
+      });
+    }, Promise.resolve()).then(function () {
+      return addStreets();
+    }).then(function () {
+      return addOverlays(failed);
+    }).then(function () {
+      streetLabels.forEach(function (L) { map.addLayer(L); });
+      applyBase();
+      addPlaces();
+      if (failed.length) say('Could not open: ' + failed.join(', '), true);
+    });
+  });
+
+  // ---------------------------------------------------------------- street map (base) and names
+  var BASE = { mode: 'aerial', names: false }, streetIds = [], streetLabels = [], streetsReady = false;
+  try { Object.assign(BASE, JSON.parse(localStorage.getItem('alx-map-base') || '{}')); } catch (e) {}
+  var qb = new URLSearchParams(location.search).get('base');
+  if (qb === 'streets' || qb === 'aerial') BASE.mode = qb;
+  // North America street by street (streets.pmtiles), and under it the rest of the world at town and main-road level
+  // (world.pmtiles, zoom 0-11, drawn larger beyond that). Both use the same style; the world copy goes first, so
+  // North America's own detail covers it, and only one background is drawn.
+  function addStreets() {
+    var url = location.origin + '/files/maps/layers/streets.pmtiles', p = new pmtiles.PMTiles(url);
+    var wurl = location.origin + '/files/maps/layers/world.pmtiles', wp = new pmtiles.PMTiles(wurl);
+    protocol.add(p); protocol.add(wp);
+    var style, haveWorld = false;
+    function copy(src, prefix, background) {
+      style.layers.forEach(function (L) {
+        if (L.type === 'background' && !background) return;
+        L = Object.assign({}, L, { id: prefix + L.id });
+        if (L.source) L.source = src;
+        L.layout = Object.assign({}, L.layout || {}, { visibility: 'none' });
+        if (L.type === 'symbol') streetLabels.push(L);   // added last, above the overlays
+        else map.addLayer(L);
+        streetIds.push(L.id);
+      });
+    }
+    return fetch('/files/maps/styles/streets.json').then(function (r) { if (!r.ok) throw new Error('style'); return r.json(); })
+    .then(function (st) {
+      style = st;
+      return wp.getHeader().then(function () {
+        map.addSource('world', { type: 'vector', url: 'pmtiles://' + wurl, attribution: '&copy; OpenStreetMap contributors' });
+        copy('world', 'wd-', true);
+        haveWorld = streetsReady = true;
+      }, function () {});
+    }).then(function () {
+      return p.getHeader().then(function () {
+        map.addSource('streets', { type: 'vector', url: 'pmtiles://' + url, attribution: '&copy; OpenStreetMap contributors' });
+        copy('streets', 'st-', !haveWorld);
+        streetsReady = true;
+      }, function () {});
+    }).catch(function () {});
+  }
+  function applyBase() {
+    var streets = BASE.mode === 'streets' && streetsReady;
+    LAYERS.forEach(function (L) { if (map.getLayer(L.id)) map.setLayoutProperty(L.id, 'visibility', streets ? 'none' : 'visible'); });
+    streetIds.forEach(function (id) {
+      if (!map.getLayer(id)) return;
+      var isLabel = map.getLayer(id).type === 'symbol';
+      map.setLayoutProperty(id, 'visibility', (streets || (isLabel && BASE.names)) ? 'visible' : 'none');
+    });
+    document.querySelectorAll('input[name=base]').forEach(function (r) {
+      r.checked = r.value === (streets ? 'streets' : 'aerial');
+      if (r.value === 'streets') {
+        r.disabled = !streetsReady;
+        if (!streetsReady) r.parentNode.querySelector('.sub').textContent = 'Not on the library drive yet';
+      }
+    });
+    var nm = document.getElementById('names');
+    nm.checked = !!BASE.names; nm.disabled = !streetsReady;
+    document.getElementById('names-row').hidden = streets;
+    try { localStorage.setItem('alx-map-base', JSON.stringify(BASE)); } catch (e) {}
+  }
+  document.querySelectorAll('input[name=base]').forEach(function (r) {
+    r.addEventListener('change', function () { BASE.mode = r.value; applyBase(); });
+  });
+  document.getElementById('names').addEventListener('change', function (e) { BASE.names = e.target.checked; applyBase(); });
+
+  // ---------------------------------------------------------------- overlays
+  var OVER = {
+    relief:  { raster: [{ id: 'relief', file: '/files/maps/layers/relief.pmtiles' }] },          // lowest: shading under everything
+    aero:    { raster: [{ id: 'aero-sec', file: '/files/maps/layers/aero-sectional.pmtiles' },        // pictures of the FAA charts:
+                        { id: 'aero-tac', file: '/files/maps/layers/aero-tac.pmtiles', minzoom: 10 }] },  // under every other overlay
+    contour: { file: '/files/maps/layers/contours.pmtiles' },
+    chart:   { file: '/files/maps/layers/chart.pmtiles' },     // first of the vector layers, so the land overlays draw above it
+    volcano:   { file: '/files/maps/layers/volcano.pmtiles' },     // the state's hazard layers, from maps/hazards/hazard-layers.py;
+    liquefy:   { file: '/files/maps/layers/liquefy.pmtiles' },     // k says what a feature is
+    landslide: { file: '/files/maps/layers/landslide.pmtiles' },
+    tsunami:   { file: '/files/maps/layers/tsunami.pmtiles' },
+    faults:    { file: '/files/maps/layers/faults.pmtiles' },
+    flood:   { file: '/files/maps/layers/flood.pmtiles' },
+    soils:   { file: '/files/maps/layers/soils.pmtiles' }
+  };
+  var FT = 3.28084;
+  var DEPTH_COLOR = ['step', ['coalesce', ['get', 'd1'], 0], '#B9C98A', 0, '#73A7D9', 2, '#9CC3E6', 5, '#C3DCF0', 10, '#E8F1F8'];
+  var BUOY_COLOR = ['match', ['get', 'col'], 'red', '#D8342C', 'green', '#2E9B4E', 'yellow', '#E6C229', 'black', '#222222',
+    'white', '#F4F4F4', 'orange', '#F08A24', 'blue', '#2F6FD0', '#9A9A9A'];
+  function isK() { return ['in', ['get', 'k'], ['literal', [].slice.call(arguments)]]; }
+  var STYLE = {
+    relief: [{ id: 'relief' }],
+    volcano: [
+      { id: 'volcano-fill', type: 'fill', paint: {
+          'fill-color': ['match', ['get', 't'], 'Near-volcano hazards', '#D8402F', 'Lahars', '#8B5A2B', 'Sediment', '#C8A26A', 'Regional lava flows', '#6E3B6E', '#9A9A9A'],
+          'fill-opacity': ['match', ['get', 't'], ['Near-volcano hazards', 'Lahars', 'Sediment'], 0.5, 0.15] } },
+      { id: 'volcano-line', type: 'line', minzoom: 8, filter: ['in', ['get', 't'], ['literal', ['Near-volcano hazards', 'Lahars']]],
+        paint: { 'line-color': '#F3D9C0', 'line-width': 0.8, 'line-opacity': 0.7 } }
+    ],
+    liquefy: [
+      { id: 'liquefy-fill', type: 'fill', paint: {
+          'fill-color': ['match', ['get', 'v'], 6, '#8C6BB1', 5, '#B3202A', [3, 4], '#E46B3A', 2, '#F0C35A', '#7FB57A'], 'fill-opacity': 0.42 } }
+    ],
+    landslide: [
+      { id: 'landslide-slope', type: 'fill', filter: isK('shallow', 'deep'), paint: { 'fill-color': ['match', ['get', 'v'], 3, '#E8772E', '#EFC75E'], 'fill-opacity': 0.4 } },
+      { id: 'landslide-fan', type: 'fill', filter: isK('fan', 'rockfall'), paint: { 'fill-color': '#C9925A', 'fill-opacity': 0.5 } },
+      { id: 'landslide-slide', type: 'fill', filter: isK('slide', 'scarp'), paint: { 'fill-color': '#A4442E', 'fill-opacity': 0.5 } },
+      { id: 'landslide-line', type: 'line', minzoom: 11, filter: isK('slide'), paint: { 'line-color': '#F0B9A8', 'line-width': 0.8, 'line-opacity': 0.8 } },
+      { id: 'landslide-recent', type: 'circle', filter: isK('recent'),
+        paint: { 'circle-radius': 5, 'circle-color': '#A4442E', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1.2 } }
+    ],
+    tsunami: [
+      { id: 'tsunami-area', type: 'fill', filter: isK('area'), paint: { 'fill-color': '#5BC0DE', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0.45, 9, 0.12] } },
+      { id: 'tsunami-depth', type: 'fill', filter: isK('depth'), layout: { 'fill-sort-key': ['get', 'v'] },      // scenarios overlap: the deepest draws on top
+        paint: { 'fill-color': ['step', ['get', 'v'], '#F6C667', 3, '#EE8A3C', 9, '#D8402F', 18, '#7E1230'], 'fill-opacity': 0.5 } },
+      { id: 'tsunami-route', type: 'line', filter: isK('route'), paint: { 'line-color': '#2FBF71', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 15, 4] } },
+      { id: 'tsunami-point', type: 'circle', filter: isK('safe', 'site', 'arrival'),
+        paint: { 'circle-radius': ['match', ['get', 'k'], 'safe', 7, 5], 'circle-color': ['match', ['get', 'k'], 'safe', '#2FBF71', 'arrival', '#F4F4F4', '#5B6770'],
+          'circle-stroke-color': '#111111', 'circle-stroke-width': 1.3 } },
+      { id: 'tsunami-label', type: 'symbol', minzoom: 12, filter: ['all', isK('safe', 'site'), ['has', 'n']],
+        layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-optional': true },
+        paint: { 'text-color': '#F2EFE8', 'text-halo-color': '#111111', 'text-halo-width': 1.3 } }
+    ],
+    faults: [
+      { id: 'faults-quake', type: 'circle', filter: isK('quake'), layout: { 'circle-sort-key': ['get', 'v'] },
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'v'], 3, 3, 5, 8, 7, 16], 'circle-color': '#FFD84D', 'circle-opacity': 0.55,
+          'circle-stroke-color': '#5A4300', 'circle-stroke-width': 0.8 } },
+      { id: 'faults-fold', type: 'line', filter: isK('fold'), paint: { 'line-color': '#C77DD6', 'line-width': 1.6, 'line-dasharray': [4, 2] } },
+      { id: 'faults-line', type: 'line', filter: isK('fault'),
+        paint: { 'line-color': ['match', ['get', 'v'], 1, '#E0322B', '#F08A24'], 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.2, 14, 3.5] } }
+    ],
+    aero: [{ id: 'aero-sec' }, { id: 'aero-tac' }],
+    contour: [
+      { id: 'contour-minor', type: 'line', minzoom: 11, filter: ['==', ['get', 'i'], 0],
+        paint: { 'line-color': '#C49A64', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 1], 'line-opacity': 0.75 } },
+      { id: 'contour-index', type: 'line', filter: ['==', ['get', 'i'], 1],
+        paint: { 'line-color': '#B07D45', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.7, 15, 1.8], 'line-opacity': 0.9 } },
+      { id: 'contour-label', type: 'symbol', minzoom: 11, filter: ['==', ['get', 'i'], 1],
+        layout: { 'symbol-placement': 'line', 'text-field': ['concat', ['to-string', ['get', 'ft']], ' ft'],
+                  'text-font': ['Noto Sans Regular'], 'text-size': 10, 'symbol-spacing': 350 },
+        paint: { 'text-color': '#F3E2C4', 'text-halo-color': '#3A2A16', 'text-halo-width': 1.2 } }
+    ],
+    flood: [
+      { id: 'flood-fill', type: 'fill', paint: {
+          'fill-color': ['case',
+            ['==', ['get', 'ZONE_SUBTY'], 'FLOODWAY'], '#1F5FBF',
+            ['in', ['get', 'FLD_ZONE'], ['literal', ['VE', 'V']]], '#8E5BE0',
+            ['in', ['get', 'FLD_ZONE'], ['literal', ['A', 'AE', 'AH', 'AO', 'A99', 'AR']]], '#3D8BEA',
+            ['all', ['==', ['get', 'FLD_ZONE'], 'X'], ['in', '0.2 PCT', ['to-string', ['get', 'ZONE_SUBTY']]]], '#E8B65A',
+            ['==', ['get', 'FLD_ZONE'], 'D'], '#8A8780',
+            'rgba(0,0,0,0)'],
+          'fill-opacity': ['case', ['all', ['==', ['get', 'FLD_ZONE'], 'X'], ['!', ['in', '0.2 PCT', ['to-string', ['get', 'ZONE_SUBTY']]]]], 0.001, 0.42] } },
+      { id: 'flood-line', type: 'line', minzoom: 12, filter: ['!=', ['get', 'FLD_ZONE'], 'X'],
+        paint: { 'line-color': '#9CC4FF', 'line-width': 0.8, 'line-opacity': 0.8 } }
+    ],
+    soils: [
+      { id: 'soils-fill', type: 'fill', paint: {
+          'fill-color': ['match', ['get', 'drain'],
+            ['Excessively drained', 'Somewhat excessively drained', 'Well drained'], '#D9B26A',
+            'Moderately well drained', '#9FBF6A',
+            'Somewhat poorly drained', '#5FA3A0',
+            ['Poorly drained', 'Very poorly drained', 'Subaqueous'], '#3F6FB0',
+            '#8A8780'],
+          'fill-opacity': 0.32 } },
+      { id: 'soils-line', type: 'line', minzoom: 12, paint: { 'line-color': '#F3E2B8', 'line-width': 0.7, 'line-opacity': 0.7 } }
+    ],
+    chart: [
+      { id: 'chart-depth', type: 'fill', filter: ['in', ['get', 'cls'], ['literal', ['DEPARE', 'DRGARE']]],
+        layout: { 'fill-sort-key': ['get', 'band'] }, paint: { 'fill-color': DEPTH_COLOR, 'fill-opacity': 0.92 } },
+      { id: 'chart-areas', type: 'line', filter: ['in', ['get', 'cls'], ['literal', ['RESARE', 'ACHARE', 'FAIRWY']]],
+        paint: { 'line-color': '#C0399A', 'line-width': 1.2, 'line-dasharray': [3, 2] } },
+      { id: 'chart-contour', type: 'line', filter: ['==', ['get', 'cls'], 'DEPCNT'],
+        paint: { 'line-color': '#5A88B8', 'line-width': 0.7 } },
+      { id: 'chart-coast', type: 'line', filter: ['==', ['get', 'cls'], 'COALNE'],
+        paint: { 'line-color': '#3A3020', 'line-width': 1.3 } },
+      { id: 'chart-bridge', type: 'line', filter: ['==', ['get', 'cls'], 'BRIDGE'],
+        paint: { 'line-color': '#4A4A4A', 'line-width': 3 } },
+      { id: 'chart-sound', type: 'symbol', filter: ['==', ['get', 'cls'], 'SOUNDG'],
+        layout: { 'text-field': ['to-string', ['round', ['*', ['get', 'v'], FT]]], 'text-font': ['Noto Sans Italic'],
+          'text-size': 10, 'text-allow-overlap': false, 'text-padding': 1 },
+        paint: { 'text-color': '#22344F', 'text-halo-color': 'rgba(255,255,255,0.7)', 'text-halo-width': 1 } },
+      { id: 'chart-contour-label', type: 'symbol', minzoom: 12, filter: ['==', ['get', 'cls'], 'DEPCNT'],
+        layout: { 'symbol-placement': 'line', 'text-field': ['concat', ['to-string', ['round', ['*', ['get', 'v'], FT]]], ' ft'],
+          'text-font': ['Noto Sans Regular'], 'text-size': 9 },
+        paint: { 'text-color': '#3F6E9E', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1 } },
+      { id: 'chart-danger', type: 'circle', filter: ['in', ['get', 'cls'], ['literal', ['UWTROC', 'WRECKS', 'OBSTRN']]],
+        paint: { 'circle-radius': 3.5, 'circle-color': ['match', ['get', 'cls'], 'WRECKS', '#7A1F1F', '#1A1A1A'],
+          'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1 } },
+      { id: 'chart-light', type: 'circle', filter: ['==', ['get', 'cls'], 'LIGHTS'],
+        paint: { 'circle-radius': 8, 'circle-color': '#E040C0', 'circle-opacity': 0.45 } },
+      { id: 'chart-mark', type: 'circle', filter: ['any', ['==', ['slice', ['get', 'cls'], 0, 3], 'BOY'], ['==', ['slice', ['get', 'cls'], 0, 3], 'BCN']],
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 3, 15, 6], 'circle-color': BUOY_COLOR,
+          'circle-stroke-color': '#111111', 'circle-stroke-width': 1 } },
+      { id: 'chart-mark-label', type: 'symbol', minzoom: 13,
+        filter: ['all', ['has', 'name'], ['any', ['==', ['slice', ['get', 'cls'], 0, 3], 'BOY'], ['==', ['slice', ['get', 'cls'], 0, 3], 'BCN'], ['==', ['get', 'cls'], 'LIGHTS']]],
+        layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-offset': [0, 1.1], 'text-anchor': 'top' },
+        paint: { 'text-color': '#5B1E55', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1.2 } }
+    ]
+  };
+  var on = {};
+  try { on = JSON.parse(localStorage.getItem('alx-map-layers') || '{}'); } catch (e) { on = {}; }
+  (new URLSearchParams(location.search).get('layers') || '').split(',').forEach(function (k) { if (OVER[k]) on[k] = true; });
+
+  function addOverlays(failed) {
+    return Object.keys(OVER).reduce(function (chain, k) {
+      if (OVER[k].raster) return chain.then(function () { return addRaster(k); });
+      return chain.then(function () {
+        var url = location.origin + OVER[k].file, p = new pmtiles.PMTiles(url);
+        protocol.add(p);
+        return p.getHeader().then(function (h) {
+          map.addSource(k, { type: 'vector', url: 'pmtiles://' + url });
+          STYLE[k].forEach(function (L) {
+            var LL = Object.assign({ source: k, 'source-layer': k }, L);
+            LL.layout = Object.assign({}, L.layout || {}, { visibility: on[k] ? 'visible' : 'none' });
+            map.addLayer(LL);
+          });
+          OVER[k].ready = true;
+        }).catch(function () { OVER[k].missing = true; });
+      });
+    }, Promise.resolve()).then(syncBoxes);
+  }
+  function addRaster(k) {          // a raster overlay: one or more tile sets toggled together by one checkbox
+    return OVER[k].raster.reduce(function (chain, R) {
+      return chain.then(function () {
+        var url = location.origin + R.file, p = new pmtiles.PMTiles(url);
+        protocol.add(p);
+        return p.getHeader().then(function (h) {
+          return tileSize(p, h).then(function (ts) {
+            map.addSource(R.id, { type: 'raster', url: 'pmtiles://' + url, tileSize: ts });
+            map.addLayer({ id: R.id, type: 'raster', source: R.id, minzoom: R.minzoom || 0,
+              layout: { visibility: on[k] ? 'visible' : 'none' }, paint: { 'raster-fade-duration': 0 } });
+            OVER[k].ready = true;
+          });
+        }).catch(function () {});
+      });
+    }, Promise.resolve()).then(function () { if (!OVER[k].ready) OVER[k].missing = true; });
+  }
+  function setLayer(k, v) {
+    on[k] = v;
+    try { localStorage.setItem('alx-map-layers', JSON.stringify(on)); } catch (e) {}
+    if (OVER[k].ready) STYLE[k].forEach(function (L) { if (map.getLayer(L.id)) map.setLayoutProperty(L.id, 'visibility', v ? 'visible' : 'none'); });
+    syncBoxes();
+  }
+  function syncBoxes() {
+    document.querySelectorAll('#layers input[data-layer]').forEach(function (b) {
+      var k = b.dataset.layer;
+      b.checked = !!on[k];
+      b.disabled = !!OVER[k].missing;
+      if (OVER[k].missing) b.parentNode.querySelector('.sub').textContent = 'Not on the library drive yet';
+      var key = document.getElementById('key-' + k);
+      if (key) key.hidden = !on[k];
+    });
+  }
+  document.querySelectorAll('#layers input[data-layer]').forEach(function (b) {
+    b.addEventListener('change', function () { setLayer(b.dataset.layer, b.checked); });
+  });
+  syncBoxes();
+
+  // ---------------------------------------------------------------- places and crops ("Show on map")
+  // Data: maps/layers/places.pmtiles (layer "places": c, n, d) and crops.pmtiles (layers "crop" and "croppt": k, crop, ac),
+  // built by maps/places/places-build.sh. mz = the zoom from which a kind of place is in the tiles.
+  var CATS = [
+    { id: 'hospital', g: 'emergency', t: 'Hospitals', one: 'Hospital', col: '#D23B3B', gl: 'H', mz: 6 },
+    { id: 'clinic', g: 'emergency', t: 'Clinics & doctors', one: 'Clinic or doctor', col: '#D6457A', gl: '+', mz: 10 },
+    { id: 'dentist', g: 'emergency', t: 'Dentists', one: 'Dentist', col: '#1E8C87', gl: 'Dt', mz: 11 },
+    { id: 'pharmacy', g: 'emergency', t: 'Pharmacies', one: 'Pharmacy', col: '#2E8B57', gl: 'Rx', mz: 10 },
+    { id: 'fire', g: 'emergency', t: 'Fire stations', one: 'Fire station', col: '#E8772E', gl: 'F', mz: 8 },
+    { id: 'police', g: 'emergency', t: 'Police', one: 'Police', col: '#2F5FB8', gl: 'P', mz: 9 },
+    { id: 'shelter', g: 'emergency', t: 'Shelters and huts', one: 'Shelter', col: '#5B6770', gl: 'house', mz: 12 },
+    { id: 'community', g: 'emergency', t: 'Community centers, town halls & libraries', one: 'Community building', col: '#8E44AD', gl: 'C', mz: 10 },
+    { id: 'tap', g: 'water', t: 'Drinking-water taps', one: 'Drinking-water tap', col: '#2B7BD6', gl: 'drop', mz: 12 },
+    { id: 'lake', g: 'water', t: 'Reservoirs & named lakes', one: 'Lake or reservoir', col: '#2B6CB0', gl: 'wave', mz: 7 },
+    { id: 'pond', g: 'water', t: 'Unnamed ponds (1+ acre, year-round)', one: 'Pond', col: '#4FA3D9', gl: 'wave', mz: 12 },
+    { id: 'dam', g: 'water', t: 'Dams (with storage & purpose)', one: 'Dam', col: '#7A5230', gl: 'D', mz: 7 },
+    { id: 'spring', g: 'water', t: 'Springs (untested water)', one: 'Spring', col: '#1C9C8F', gl: 'S', mz: 11 },
+    { id: 'food', g: 'supplies', t: 'Supermarkets & food shops', one: 'Food shop', col: '#B7791F', gl: '$', mz: 10 },
+    { id: 'hardware', g: 'supplies', t: 'Hardware & farm supply', one: 'Hardware or farm supply', col: '#64748B', gl: 'Hw', mz: 10 },
+    { id: 'fuel', g: 'supplies', t: 'Fuel stations', one: 'Fuel station', col: '#475569', gl: 'G', mz: 10 },
+    { id: 'camp', g: 'supplies', t: 'Campsites', one: 'Campsite', col: '#4C8B2B', gl: 'tent', mz: 10 },
+    { id: 'orchard', g: 'food', t: 'Orchards: fruit and nut trees', one: 'Orchard', col: '#3F8F3A', gl: 'tree', mz: 8, crop: true },
+    { id: 'vineyard', g: 'food', t: 'Vineyards (grapes)', one: 'Vineyard', col: '#7B3FA0', gl: 'grapes', mz: 8, crop: true },
+    { id: 'berry', g: 'food', t: 'Berries & asparagus', one: 'Berries or asparagus', col: '#3F51B5', gl: 'flower', mz: 8, crop: true },
+    { id: 'fish', g: 'res', t: 'Fish-stocking lakes (Washington)', one: 'Fish-stocking lake', col: '#1D8FB0', gl: 'Fi', mz: 9,
+      sub: 'WDFW releases in the last five years, marked at the lake' },
+    { id: 'boat', g: 'res', t: 'Boat launches & marinas', one: 'Boat launch or marina', col: '#1F6F4A', gl: 'B', mz: 10 },
+    { id: 'mine', g: 'res', t: 'Minerals & mines', one: 'Mineral site or mine', col: '#8B5A2B', gl: 'M', mz: 9,
+      sub: 'USGS records, many of them old workings' }
+  ];
+  var CAT = {}, GROUPS = {};
+  CATS.forEach(function (c) { CAT[c.id] = c; (GROUPS[c.g] = GROUPS[c.g] || []).push(c.id); });
+  var PICKS = { emergency: GROUPS.emergency, water: GROUPS.water, supplies: GROUPS.supplies, food: GROUPS.food, res: GROUPS.res,
+                all: CATS.map(function (c) { return c.id; }), none: [] };
+  var PLACES_FILE = '/files/maps/layers/places.pmtiles', CROPS_FILE = '/files/maps/layers/crops.pmtiles';
+  var have = { places: false, crops: false, done: false };
+  (new URLSearchParams(location.search).get('layers') || '').split(',').forEach(function (k) { if (CAT[k] || k === 'cropfill') on['p-' + k] = true; });
+
+  // the badges: drawn here, so no icon font or sprite is needed; size in CSS pixels, drawn at twice that
+  var SHAPES = {
+    drop: { fill: 'M12 6.2c-2.7 3.5-4.3 5.9-4.3 7.9a4.3 4.3 0 008.6 0c0-2-1.6-4.4-4.3-7.9z' },
+    wave: { stroke: 'M6.6 10.3c1.3-1.1 2.6-1.1 3.9 0s2.6 1.1 3.9 0 2.6-1.1 3.6-.3M6.6 14.3c1.3-1.1 2.6-1.1 3.9 0s2.6 1.1 3.9 0 2.6-1.1 3.6-.3' },
+    house: { fill: 'M12 6.4l-6.3 5.2h1.7v6h9.2v-6h1.7z' },
+    tent: { fill: 'M12 6.3l-6.6 11.2h13.2z' },
+    tree: { fill: 'M12 5.8a4.6 4.6 0 110 9.2 4.6 4.6 0 010-9.2zM10.9 14h2.2v4.3h-2.2z' },
+    grapes: { dots: [[8.8, 9.3], [12, 9.3], [15.2, 9.3], [10.4, 12.1], [13.6, 12.1], [12, 14.9]], r: 1.6 },
+    flower: { dots: [[12, 8.6], [15.2, 10.9], [14, 14.6], [10, 14.6], [8.8, 10.9]], r: 2.1, center: true }
+  };
+  function icon(c, size) {
+    var s = size * 2, cv = document.createElement('canvas'); cv.width = cv.height = s;
+    var g = cv.getContext('2d'), m = s / 2, u = s / 24;
+    g.beginPath(); g.arc(m, m, m - 1, 0, 2 * Math.PI); g.fillStyle = 'rgba(0,0,0,.75)'; g.fill();
+    g.beginPath(); g.arc(m, m, m - 3, 0, 2 * Math.PI); g.fillStyle = c.col; g.fill();
+    g.lineWidth = s * 0.055; g.strokeStyle = '#fff'; g.stroke();
+    var sh = SHAPES[c.gl];
+    g.fillStyle = '#fff'; g.strokeStyle = '#fff';
+    if (sh) {
+      g.save(); g.scale(u, u); g.lineCap = 'round'; g.lineJoin = 'round';
+      if (sh.fill && window.Path2D) g.fill(new Path2D(sh.fill));
+      if (sh.stroke && window.Path2D) { g.lineWidth = 1.7; g.stroke(new Path2D(sh.stroke)); }
+      if (sh.dots) {
+        sh.dots.forEach(function (d) { g.beginPath(); g.arc(d[0], d[1], sh.r, 0, 2 * Math.PI); g.fill(); });
+        if (sh.center) { g.beginPath(); g.arc(12, 11.9, 1.5, 0, 2 * Math.PI); g.fillStyle = c.col; g.fill(); }
+      }
+      g.restore();
+    } else {
+      g.font = '700 ' + Math.round(s * (c.gl.length > 1 ? 0.38 : 0.52)) + 'px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(c.gl, m, m + s * 0.03);
+    }
+    return cv;
+  }
+  document.querySelectorAll('#layers [data-group]').forEach(function (box) {
+    (GROUPS[box.dataset.group] || []).forEach(function (id) {
+      var c = CAT[id], lab = document.createElement('label');
+      lab.className = 'prow';
+      lab.innerHTML = '<input type="checkbox" data-place="' + id + '"><img alt="" src="' + icon(c, 22).toDataURL() + '"><span>' + esc(c.t) +
+        (c.sub ? '<span class="sub">' + esc(c.sub) + '</span>' : '') + '</span><b class="n" id="n-' + id + '"></b>';
+      box.appendChild(lab);
+    });
+  });
+  function vis(id) { return on['p-' + id] ? 'visible' : 'none'; }
+  function addPlaces() {
+    CATS.forEach(function (c) {
+      var cv = icon(c, 22);
+      if (!map.hasImage('pi-' + c.id)) map.addImage('pi-' + c.id, cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), { pixelRatio: 2 });
+    });
+    var under = streetLabels.length && map.getLayer(streetLabels[0].id) ? streetLabels[0].id : undefined;
+    var pc = new pmtiles.PMTiles(location.origin + CROPS_FILE), pp = new pmtiles.PMTiles(location.origin + PLACES_FILE);
+    protocol.add(pc); protocol.add(pp);
+    return pc.getHeader().then(function () {
+      map.addSource('crops', { type: 'vector', url: 'pmtiles://' + location.origin + CROPS_FILE, attribution: 'USDA NASS Cropland Data Layer 2025' });
+      map.addLayer({ id: 'crop-fill', type: 'fill', source: 'crops', 'source-layer': 'crop', layout: { visibility: vis('cropfill') },
+        paint: { 'fill-color': ['match', ['get', 'k'], 'orchard', '#5FB04F', 'vineyard', '#A866D6', '#5A7BE0'], 'fill-opacity': 0.5 } }, under);
+      have.crops = true;
+    }).catch(function () {}).then(function () {
+      return pp.getHeader().then(function () {
+        map.addSource('places', { type: 'vector', url: 'pmtiles://' + location.origin + PLACES_FILE,
+          attribution: '&copy; OpenStreetMap contributors; USACE; USGS; WDFW' });
+        have.places = true;
+      }).catch(function () {});
+    }).then(function () {
+      CATS.forEach(function (c) {
+        if (!have[c.crop ? 'crops' : 'places']) return;
+        map.addLayer({ id: 'pl-' + c.id, type: 'symbol', source: c.crop ? 'crops' : 'places', 'source-layer': c.crop ? 'croppt' : 'places',
+          filter: ['==', ['get', c.crop ? 'k' : 'c'], c.id],
+          layout: { visibility: vis(c.id), 'icon-image': 'pi-' + c.id, 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+            'icon-anchor': c.id === 'fish' ? 'bottom-left' : 'center',     // beside its lake's mark, not on it
+            'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.75, 12, 0.9, 16, 1.05],
+            'text-field': ['step', ['zoom'], '', 14, ['coalesce', ['get', c.crop ? 'crop' : 'n'], '']],
+            'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true },
+          paint: { 'text-color': '#F2EFE8', 'text-halo-color': '#111111', 'text-halo-width': 1.3 } });
+      });
+      have.done = true;
+      syncPlaces();
+      map.on('idle', countPlaces);
+    });
+  }
+  function setPlace(id, v) {
+    on['p-' + id] = v;
+    var L = id === 'cropfill' ? 'crop-fill' : 'pl-' + id;
+    if (map.getLayer(L)) map.setLayoutProperty(L, 'visibility', v ? 'visible' : 'none');
+  }
+  function savePlaces() { try { localStorage.setItem('alx-map-layers', JSON.stringify(on)); } catch (e) {} syncPlaces(); countPlaces(); }
+  function syncPlaces() {
+    document.querySelectorAll('#layers input[data-place]').forEach(function (b) {
+      var id = b.dataset.place, c = CAT[id], src = id === 'cropfill' || (c && c.crop) ? 'crops' : 'places';
+      b.checked = !!on['p-' + id];
+      var missing = have.done && !have[src];
+      b.disabled = missing;
+      if (missing) {
+        var lab = b.parentNode, sub = lab.querySelector('.sub');
+        if (!sub) { sub = document.createElement('span'); sub.className = 'sub'; lab.querySelector('span').appendChild(sub); }
+        sub.textContent = 'Not on the library drive yet';
+      }
+    });
+    var key = document.getElementById('key-cropfill');
+    if (key) key.hidden = !on['p-cropfill'];
+  }
+  function countPlaces() {
+    if (!have.done || document.getElementById('layers').hidden) return;
+    var z = map.getZoom();
+    CATS.forEach(function (c) {
+      var el = document.getElementById('n-' + c.id);
+      if (!el) return;
+      if (!on['p-' + c.id] || !map.getLayer('pl-' + c.id)) { el.textContent = ''; return; }
+      if (z < c.mz) { el.textContent = 'zoom in'; return; }
+      var seen = {}, n = 0;
+      map.queryRenderedFeatures({ layers: ['pl-' + c.id] }).forEach(function (f) {
+        var k = (f.properties.n || f.properties.crop || '') + f.geometry.coordinates.map(function (v) { return v.toFixed(5); }).join();
+        if (!seen[k]) { seen[k] = true; n++; }
+      });
+      el.textContent = n.toLocaleString('en-US');
+    });
+  }
+  window.__alxCount = countPlaces;
+  document.getElementById('layers').addEventListener('change', function (e) {
+    var b = e.target;
+    if (!b.dataset || !b.dataset.place) return;
+    setPlace(b.dataset.place, b.checked);
+    savePlaces();
+  });
+  document.querySelectorAll('#layers [data-pick]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var want = PICKS[b.dataset.pick] || [];
+      CATS.forEach(function (c) { setPlace(c.id, want.indexOf(c.id) >= 0); });
+      if (b.dataset.pick === 'food' || b.dataset.pick === 'all') setPlace('cropfill', true);
+      if (b.dataset.pick === 'none') setPlace('cropfill', false);
+      savePlaces();
+    });
+  });
+  syncPlaces();
+  function acres(a) { return a >= 10 ? Math.round(a).toLocaleString('en-US') : (Math.round(a * 10) / 10).toString(); }
+  function cropHTML(c, p) {
+    return '<h3>' + esc(c ? c.one : 'Crop') + '</h3><p><b>' + esc(p.crop) + '</b>, about ' + acres(p.ac) + ' acres</p>' +
+      '<p class="dim">USDA 2025 crop map, read from satellite pictures in 30 m squares: check on the ground.</p>';
+  }
+  function placesHTML(pt) {
+    var ids = CATS.filter(function (c) { return on['p-' + c.id] && map.getLayer('pl-' + c.id); }).map(function (c) { return 'pl-' + c.id; });
+    var h = '', seen = {}, n = 0;
+    if (ids.length) {
+      var r = 13, box = [[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]];
+      map.queryRenderedFeatures(box, { layers: ids }).forEach(function (f) {
+        var p = f.properties, c = CAT[f.layer.id.slice(3)], k = f.layer.id + (p.n || p.crop || '') + f.geometry.coordinates.join();
+        if (n >= 6 || seen[k]) return;
+        seen[k] = true; n++;
+        if (c.crop) { h += cropHTML(c, p); return; }
+        h += '<h3>' + esc(c.one) + '</h3><p><b>' + esc(p.n || 'No name recorded') + '</b></p>' + (p.d ? '<p class="dim">' + esc(p.d) + '</p>' : '');
+        if (c.id === 'mine') h += '<p class="dim">Old mine workings can collapse or hold bad air: stay out of shafts and tunnels.</p>';
+      });
+    }
+    if (!h && on['p-cropfill'] && map.getLayer('crop-fill')) {
+      var fs = map.queryRenderedFeatures(pt, { layers: ['crop-fill'] });
+      if (fs.length) h = cropHTML(CAT[fs[0].properties.k], fs[0].properties);
+    }
+    return h;
+  }
+
+  // ---------------------------------------------------------------- tap to identify
+  var FLOOD_TXT = {
+    A: '1% chance of flooding each year (the 100-year floodplain). No flood elevation was worked out here.',
+    AE: '1% chance of flooding each year (the 100-year floodplain).',
+    AH: '1% chance each year of shallow ponding, usually 1 to 3 feet deep.',
+    AO: '1% chance each year of shallow sheet flow, usually 1 to 3 feet deep.',
+    A99: '1% chance flood area, to be protected by a flood-control system under construction.',
+    AR: '1% chance flood area where a levee is being restored.',
+    VE: '1% chance each year of coastal flooding with waves: the most dangerous coastal zone.',
+    V: '1% chance each year of coastal flooding with waves.',
+    D: 'Flood risk possible but not studied.',
+    'OPEN WATER': 'Open water.',
+    'AREA NOT INCLUDED': 'Not covered by this flood map.'
+  };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ft(cm) { if (cm == null) return null; var i = Math.round(cm / 2.54); return i >= 24 ? (i / 12).toFixed(i >= 120 ? 0 : 1) + ' ft' : i + ' in'; }
+  function floodHTML(p) {
+    var z = p.FLD_ZONE || '?', sub = p.ZONE_SUBTY || '', t;
+    if (z === 'X') t = /0\.2 PCT/.test(sub) ? '0.2% chance of flooding each year (the 500-year floodplain), or 1% chance with water under a foot deep.'
+      : /LEVEE/.test(sub) ? 'Lower flood risk because of a levee. Not risk-free: levees can fail or be overtopped.'
+      : 'Minimal flood hazard: outside the 500-year floodplain.';
+    else t = FLOOD_TXT[z] || 'Flood zone ' + z + '.';
+    var h = '<h3>Flood zone ' + esc(z) + '</h3><p>' + esc(t) + '</p>';
+    if (sub === 'FLOODWAY') h += '<p><b>Floodway:</b> the river channel and nearby land that carry the deepest, fastest water. Do not cross or shelter here in a flood.</p>';
+    else if (sub && z !== 'X') h += '<p class="dim">' + esc(sub.charAt(0) + sub.slice(1).toLowerCase()) + '</p>';
+    if (p.STATIC_BFE > -9000) h += '<p>Base flood elevation: ' + esc(p.STATIC_BFE) + ' ft above sea level (NAVD88)</p>';
+    if (p.DEPTH > -9000) h += '<p>Expected flood depth: ' + esc(p.DEPTH) + ' ft</p>';
+    return h;
+  }
+  var HYD = { A: 'water soaks in fast, little runoff', B: 'moderate soaking, moderate runoff', C: 'slow soaking, more runoff', D: 'very slow soaking, high runoff' };
+  function soilHTML(p) {
+    var h = '<h3>Soil</h3><p><b>' + esc(p.name || 'Unnamed map unit') + '</b>' + (p.sym ? ' <span class="dim">(' + esc(p.sym) + ')</span>' : '') + '</p>';
+    var bits = [];
+    if (p.drain) bits.push(esc(p.drain));
+    if (p.hyd) bits.push('hydrologic group ' + esc(p.hyd) + ' (' + esc(HYD[p.hyd.charAt(0)] || '') + ')');
+    if (p.flood && p.flood !== 'None') bits.push('flooding: ' + esc(p.flood.toLowerCase()));
+    if (bits.length) h += '<p>' + bits.join('; ') + '</p>';
+    var d = [];
+    if (p.wt != null) d.push('water table from ' + ft(p.wt) + ' down');
+    if (p.rock != null) d.push('bedrock from ' + ft(p.rock) + ' down');
+    if (p.slope != null) d.push('typical slope ' + p.slope + '%');
+    if (d.length) h += '<p>' + d.join('; ') + '</p>';
+    if (p.farm) h += '<p class="dim">' + esc(p.farm) + (p.cap ? '; land capability class ' + esc(p.cap) + ' of 8' : '') + '</p>';
+    if (p.hydric > 0) h += '<p class="dim">Hydric (wetland) soils: about ' + Math.round(p.hydric) + '% of this unit</p>';
+    return h;
+  }
+  function m2ft(m) { return Math.round(m * FT); }
+  function chartHTML(fs) {
+    var h = '<h3>Chart <span class="dim" style="text-transform:none;letter-spacing:0">(not for navigation)</span></h3>', any = false, seen = {};
+    fs.forEach(function (f) {
+      var p = f.properties, line = '';
+      if (p.cls === 'DEPARE' || p.cls === 'DRGARE') {
+        if (seen.depth) return; seen.depth = true;
+        line = p.d1 < 0 ? 'Dries at low tide' + (p.d1 != null ? ' (up to ' + m2ft(-p.d1) + ' ft above chart datum)' : '')
+          : 'Depth ' + m2ft(p.d1 || 0) + (p.d2 != null ? '&ndash;' + m2ft(p.d2) : '+') + ' ft at low water' + (p.cls === 'DRGARE' ? ', dredged' : '');
+      } else if (p.cls === 'SOUNDG') { line = 'Sounding ' + m2ft(p.v) + ' ft (' + (Math.round(p.v * 10) / 10) + ' m)'; }
+      else if (p.cls === 'DEPCNT') { if (seen.cnt) return; seen.cnt = true; line = 'Depth contour ' + m2ft(p.v) + ' ft'; }
+      else if (p.desc) {
+        var k = p.cls + (p.name || '') + p.desc; if (seen[k]) return; seen[k] = true;
+        line = (p.name ? '<b>' + esc(p.name) + '</b>: ' : '') + esc(p.desc) + (p.v != null ? ', ' + m2ft(p.v) + ' ft over it' : '');
+      } else return;
+      h += '<p>' + line + '</p>'; any = true;
+    });
+    return any ? h : '';
+  }
+  // the state's hazard layers: every one of them says what it can't tell, because a blank spot is not a safe spot
+  var HAZ = ['tsunami', 'volcano', 'landslide', 'liquefy', 'faults'];
+  var HAZ_T = { tsunami: 'Tsunami', volcano: 'Volcano hazard', landslide: 'Landslide', liquefy: 'Ground in an earthquake', faults: 'Faults and earthquakes' };
+  var HAZ_NONE = {
+    tsunami: 'Outside the areas the state has modeled for tsunamis, or not flooded in them. Low ground by the water can still flood: after strong shaking, go uphill.',
+    volcano: 'Outside the mapped volcano zones. Ash can still fall here.',
+    landslide: 'No landslide mapped here. That is not a sign of safe ground: steep slopes can still slide.',
+    slopes: ' The state has no data on slide-prone slopes this far north (its study stops around latitude 47.4).',
+    liquefy: 'Bedrock, water, or not mapped.', faults: 'No active fault or magnitude 3+ earthquake mapped at this spot.' };
+  function hazLine(k, p) {
+    var n = p.n ? '<b>' + esc(p.n) + '</b>' : '', d = esc(p.d);
+    if (k === 'volcano') return '<p><b>' + esc(p.t) + '</b>' + (p.n ? ', ' + esc(p.n) : '') + '</p>' + (d ? '<p class="dim">' + d + '</p>' : '') + (p['do'] ? '<p><b>What to do:</b> ' + esc(p['do']) + '</p>' : '');
+    if (k === 'liquefy') return '<p>' + (p.v === 6 ? 'Peat: soft ground that shakes hard and settles.' : 'Chance of the ground turning soft (liquefaction): <b>' + d + '</b>') + '</p>';
+    if (k === 'faults') {
+      if (p.k === 'quake') return '<p>Magnitude <b>' + esc(p.v) + '</b> earthquake' + (d ? ', ' + d : '') + '</p>';
+      return '<p>' + (n || (p.k === 'fold' ? 'Unnamed fold' : 'Unnamed fault')) + (d ? ': ' + d : '') + '</p>';
+    }
+    if (k === 'landslide') {
+      if (p.k === 'shallow' || p.k === 'deep') return '<p>Slope modeled as <b>' + (p.v === 3 ? 'highly' : 'moderately') + '</b> likely to have ' + (p.k === 'deep' ? 'large, deep' : 'shallow, fast') + ' slides</p>';
+      return '<p>' + ({ slide: 'Mapped landslide', scarp: 'Head or side of a landslide', fan: 'Debris fan: built up by past debris flows', rockfall: 'Rockfall deposit', recent: 'Recent landslide' })[p.k] +
+        (n ? ', ' + n : '') + (d ? ': ' + d : '') + '</p>';
+    }
+    if (p.k === 'depth') return '<p>Modeled flood depth <b>' + d + ' ft</b>' + (p.n ? ' <span class="dim">(' + esc(p.n) + ')</span>' : '') + '</p>';
+    if (p.k === 'route') return '<p>Tsunami evacuation route' + (n ? ': ' + n : '') + '</p>';
+    if (p.k === 'arrival') return '<p>' + (n || 'Arrival') + ': ' + d + (p.s ? ' <span class="dim">(' + esc(p.s) + ')</span>' : '') + '</p>';
+    if (p.k === 'area') return '';
+    return '<p>' + (n || 'Unnamed') + (d ? ': ' + d : '') + '</p>';
+  }
+  function hazardHTML(pt) {
+    var r = 9, box = [[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]];
+    return HAZ.map(function (k) {
+      if (!on[k] || !OVER[k].ready) return '';
+      var L = STYLE[k].filter(function (s) { return s.type !== 'symbol'; });
+      var ids = function (fill) { return L.filter(function (s) { return (s.type === 'fill') === fill; }).map(function (s) { return s.id; }); };
+      var fs = (ids(false).length ? map.queryRenderedFeatures(box, { layers: ids(false) }) : []).concat(ids(true).length ? map.queryRenderedFeatures(pt, { layers: ids(true) }) : []);
+      var seen = {}, lines = [], area = false;
+      fs.forEach(function (f) {
+        if (f.properties.k === 'area') area = true;
+        var t = hazLine(k, f.properties);
+        if (t && !seen[t] && lines.length < 8) { seen[t] = true; lines.push(t); }
+      });
+      if (k === 'tsunami' && area && lines.length && !fs.some(function (f) { return f.properties.k === 'depth'; }))
+        lines.push('<p class="dim">Inside a tsunami hazard area. The state has mapped no flood depth here, which does not mean it stays dry.</p>');
+      if (!lines.length) lines.push(area ? '<p><b>Inside a tsunami hazard area.</b> The state has mapped no flood depth at this spot. That does not mean it stays dry.</p>' : '<p class="dim">' + HAZ_NONE[k] + (k === 'landslide' && map.unproject(pt).lat > 47.43 ? HAZ_NONE.slopes : '') + (map.getZoom() < 10 ? ' Zoom in for more detail.' : '') + '</p>');
+      return '<h3>' + HAZ_T[k] + '</h3>' + lines.join('');
+    }).join('');
+  }
+  var info = document.getElementById('info');
+  map.on('click', function (e) {
+    var hid = hideFound();
+    if (closePops() || hid) return;          // a tap off an open pop-up or the search results just closes them
+    var ids = [];
+    if (on.flood && OVER.flood.ready) ids.push('flood-fill');
+    if (on.soils && OVER.soils.ready) ids.push('soils-fill');
+    var chartFs = [];
+    if (on.chart && OVER.chart.ready) {
+      var r = 9, box = [[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]];
+      chartFs = map.queryRenderedFeatures(box, { layers: ['chart-mark', 'chart-light', 'chart-danger', 'chart-sound', 'chart-bridge', 'chart-areas'] })
+        .concat(map.queryRenderedFeatures(e.point, { layers: ['chart-depth', 'chart-contour'] }));
+    }
+    var ph = placesHTML(e.point), hz = hazardHTML(e.point);
+    if (!ph && !hz && !ids.length && !chartFs.length && !(on.chart && OVER.chart.ready)) return;
+    var fs = ids.length ? map.queryRenderedFeatures(e.point, { layers: ids }) : [], seen = {}, part = {}, h = '';
+    fs.forEach(function (f) {
+      if (seen[f.layer.id]) return;
+      seen[f.layer.id] = true;
+      if (f.layer.id === 'flood-fill') part.flood = floodHTML(f.properties);
+      if (f.layer.id === 'soils-fill') part.soils = soilHTML(f.properties);
+    });
+    h = ph + hz + (part.flood || '') + chartHTML(chartFs) + (part.soils || '');   // the place tapped, then flood: it matters most
+    if (on.flood && !seen['flood-fill'] && OVER.flood.ready)
+      h = '<h3>Flood zone</h3><p class="dim">' + (map.getZoom() < 8 ? 'Zoom in to see flood zones.' : 'No flood zone mapped here.') + '</p>' + h;
+    if (on.soils && !seen['soils-fill'] && OVER.soils.ready && map.getZoom() < 10) h += '<h3>Soil</h3><p class="dim">Zoom in to 10 or more to see soils.</p>';
+    info.innerHTML = '<button class="close" type="button" aria-label="Close">&times;</button>' +
+      '<p class="dim">' + e.lngLat.lat.toFixed(5) + ', ' + e.lngLat.lng.toFixed(5) + '</p>' + (h || '<p class="dim">Nothing mapped at this spot.</p>');
+    info.hidden = false;
+    info.querySelector('.close').addEventListener('click', function () { info.hidden = true; });
+  });
+
+  ['a', 'b'].forEach(function (k) {
+    new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'place' }) })
+      .setLngLat(PLACES[k].center).addTo(map);
+  });
+
+  function dms(v, pos, neg) {
+    var h = v < 0 ? neg : pos; v = Math.abs(v);
+    var t = Math.round(v * 36000), d = Math.floor(t / 36000), m = Math.floor(t / 600) % 60, s = (t % 600) / 10;   // tenths of a second
+    return d + '° ' + (m < 10 ? '0' : '') + m + '′ ' + (s < 10 ? '0' : '') + s.toFixed(1) + '″ ' + h;     // fixed width
+  }
+  function show() {
+    var c = map.getCenter();
+    document.getElementById('dd').textContent = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
+    document.getElementById('dms').textContent = dms(c.lat, 'N', 'S') + '  ' + dms(c.lng, 'E', 'W');
+    document.getElementById('z').textContent = map.getZoom().toFixed(1);
+  }
+  map.on('move', show); map.on('load', show);
+
+  // "47.6062, -122.3321", "47 36 22.3 N 122 19 55.6 W", "N47 36.37 W122 19.93", "47°36'22" N, 122°19'56" W"
+  function parseLatLon(s) {
+    var t = s.toUpperCase().replace(/[°º'′"″]/g, ' ');
+    var nums = t.match(/-?\d+(\.\d+)?/g) || [];
+    if ([2, 4, 6].indexOf(nums.length) < 0) return null;
+    var h = nums.length / 2, part = function (a) { var v = 0; a.forEach(function (x, i) { v += Math.abs(+x) / Math.pow(60, i); }); return (/^-/.test(a[0]) ? -1 : 1) * v; };
+    var lat = part(nums.slice(0, h)), lon = part(nums.slice(h)), note = '';
+    if (/S/.test(t)) lat = -Math.abs(lat);
+    if (/W/.test(t)) lon = -Math.abs(lon);
+    if (!/[EW]/.test(t) && lon > 116 && lon < 125 && lat > 45 && lat < 50) { lon = -lon; note = ' (taken as west longitude)'; }
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    return { lat: lat, lon: lon, note: note };
+  }
+  document.querySelector('#goto form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = parseLatLon(document.getElementById('q').value), hint = document.getElementById('q-hint');
+    if (!p) { hint.className = 'hint err'; hint.textContent = 'Type latitude then longitude, like 47.6062, -122.3321 or 47 36 22 N, 122 19 56 W.'; return; }
+    hint.className = 'hint'; hint.textContent = 'Latitude then longitude: decimal degrees (47.6062, -122.3321) or degrees, minutes and seconds (47 36 22 N, 122 19 56 W).';
+    closePops();
+    map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15) });
+    say('Crosshair moved to ' + p.lat.toFixed(5) + ', ' + p.lon.toFixed(5) + p.note);
+    setTimeout(function () { say(''); }, 6000);
+  });
+  // ---------------------------------------------------------------- search: places, streets, peaks, water ...
+  // The box in the top bar asks the Pi's map search (/api/mapsearch/, pi/mapsearch/mapsearch.py) as you type,
+  // favoring what's near the crosshair. Coordinates typed in the box go straight there.
+  var fq = document.getElementById('fq'), found = document.getElementById('found');
+  var fTimer = null, fCtl = null, fSeq = 0, fList = [], fSel = -1, fPin = null;
+  function hideFound() { var was = !found.hidden; found.hidden = true; fq.setAttribute('aria-expanded', 'false'); return was; }
+  function placeFound() {
+    var r = fq.getBoundingClientRect();
+    found.style.left = Math.max(8, Math.min(r.left, window.innerWidth - found.offsetWidth - 8)) + 'px';
+  }
+  function miles(k) { var m = k * 0.621371; return m < 0.1 ? '' : m < 10 ? m.toFixed(1) + ' mi' : Math.round(m).toLocaleString('en-US') + ' mi'; }
+  function showFound(html) {
+    found.innerHTML = html; found.hidden = false; fq.setAttribute('aria-expanded', 'true'); placeFound();
+  }
+  function renderFound() {
+    if (!fList.length) return;
+    showFound(fList.map(function (r, i) {
+      return '<button type="button" role="option" data-i="' + i + '" aria-selected="' + (i === fSel) + '"><span class="nm"><b>' + esc(r.n) + '</b>' +
+        '<span class="sub">' + esc(r.k) + (r.c ? ' &middot; ' + esc(r.c) : '') + '</span></span>' +
+        (r.km != null ? '<span class="km">' + miles(r.km) + '</span>' : '') + '</button>';
+    }).join(''));
+  }
+  function goFound(r) {
+    hideFound(); closePops(); fq.blur();
+    if (r.coords) {
+      map.flyTo({ center: [r.lon, r.lat], zoom: Math.max(map.getZoom(), 15) });
+      say('Crosshair moved to ' + r.lat.toFixed(5) + ', ' + r.lon.toFixed(5) + (r.note || ''));
+    } else {
+      fq.value = r.n;
+      var b = r.b, wide = b && (b[2] - b[0] > 0.0005 || b[3] - b[1] > 0.0005);
+      if (wide) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 50, maxZoom: Math.max(r.z, 12), duration: 1200 });
+      else map.flyTo({ center: [r.lon, r.lat], zoom: r.z || 14 });
+      say(r.n + (r.c ? ', ' + r.c : '') + ' (' + r.k.toLowerCase() + ')');
+    }
+    if (!fPin) fPin = new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'found-pin' }), anchor: 'center' });
+    fPin.setLngLat([r.lon, r.lat]).addTo(map);
+  }
+  function askFound() {
+    var v = fq.value.trim(), seq = ++fSeq;
+    if (fCtl) { fCtl.abort(); fCtl = null; }
+    fList = []; fSel = -1;
+    if (!v) { hideFound(); return; }
+    var ll = /\d/.test(v) && /^[\s\dNSEWnsew.,°º'′"″+-]+$/.test(v) ? parseLatLon(v) : null;
+    if (ll) { fList = [{ n: 'Go to ' + ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5), k: 'Coordinates', c: ll.note.replace(/[()]/g, '').trim(), coords: true, lat: ll.lat, lon: ll.lon, note: ll.note }]; fSel = 0; renderFound(); return; }
+    if (v.length < 2) { hideFound(); return; }
+    var c = map.getCenter();
+    fCtl = window.AbortController ? new AbortController() : null;
+    fetch('/api/mapsearch/search?q=' + encodeURIComponent(v) + '&lat=' + c.lat.toFixed(4) + '&lon=' + c.lng.toFixed(4) + '&n=12',
+          fCtl ? { signal: fCtl.signal } : {})
+      .then(function (r) {
+        if (r.status === 503 || r.status === 404 || r.status === 502) throw new Error('missing');
+        return r.json();
+      })
+      .then(function (d) {
+        if (seq !== fSeq) return;
+        if (d.error) { showFound('<div class="none">' + esc(d.error) + '</div>'); return; }
+        fList = d.results || [];
+        if (!fList.length) { showFound('<div class="none">' + esc(d.note || 'Nothing by that name on the map.') + '</div>'); return; }
+        fSel = 0; renderFound();
+      })
+      .catch(function (e) {
+        if (seq !== fSeq || (e && e.name === 'AbortError')) return;
+        showFound('<div class="none">' + (e && e.message === 'missing' ? 'Place search isn&rsquo;t set up on the library yet. Coordinates work: type latitude, longitude.' : 'Search didn&rsquo;t answer. Try again in a moment.') + '</div>');
+      });
+  }
+  fq.addEventListener('input', function () { clearTimeout(fTimer); fTimer = setTimeout(askFound, 220); });
+  fq.addEventListener('focus', function () { closePops(); if (fList.length) renderFound(); });
+  fq.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!fList.length) return;
+      e.preventDefault();
+      fSel = (fSel + (e.key === 'ArrowDown' ? 1 : fList.length - 1)) % fList.length; renderFound();
+      var el = found.querySelector('[aria-selected="true"]'); if (el) el.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Escape') { hideFound(); }
+  });
+  document.getElementById('find').addEventListener('submit', function (e) {
+    e.preventDefault();
+    clearTimeout(fTimer);
+    if (fList.length && !found.hidden) { goFound(fList[Math.max(0, fSel)]); return; }
+    askFound();                                   // typed fast and pressed Enter: ask now, then take the best one
+    var seq = fSeq, tries = 0, t = setInterval(function () {
+      if (seq !== fSeq || ++tries > 40) { clearInterval(t); return; }
+      if (fList.length) { clearInterval(t); goFound(fList[0]); }
+    }, 100);
+  });
+  found.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keep the box focused while tapping a result
+  found.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-i]');
+    if (b) goFound(fList[+b.dataset.i]);
+  });
+  window.addEventListener('resize', function () { if (!found.hidden) placeFound(); });
+})();
+</script>
+</body>
+</html>

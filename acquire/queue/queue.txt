@@ -1,0 +1,9 @@
+# What fetch-queue.py downloads, in this order. One item per line: its name in additions/additions-fetch.py, then any of
+#   night   only start it between 11 PM and 7 AM (large files)
+# Add a line, commit and push: a running queue pulls it and fetches it by itself. Items already done are skipped.
+sare
+doe-hb
+wa-cascadia
+cawst
+fao
+osu

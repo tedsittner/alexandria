@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Alexandria Night sky</title>
+<link rel="stylesheet" href="sky.css">
+</head>
+<body>
+<header class="top">
+  <a class="home" href="/">Alexandria</a><span class="dot">·</span><a class="home" href="/calc/">Calculators</a><span class="dot">·</span><b>Night sky</b>
+  <nav id="tabs" aria-label="Night sky">
+    <button type="button" data-t="chart">Star chart</button>
+    <button type="button" data-t="tonight">Tonight</button>
+    <button type="button" data-t="moon">Moon</button>
+    <button type="button" data-t="eclipses">Eclipses</button>
+    <button type="button" data-t="meteors">Meteors</button>
+  </nav>
+  <button type="button" id="red" class="redbtn" aria-pressed="false" title="Red light keeps your eyes adjusted to the dark">Red light</button>
+</header>
+
+<div id="ww" class="ww" hidden>
+  <label>Place <select class="w-place"></select></label>
+  <label class="w-other" hidden>Position <input class="w-pos" type="text" autocomplete="off" spellcheck="false" placeholder="{{HOME_B_LAT}}, {{HOME_B_LON}}"></label>
+  <span class="w-gps hint" hidden></span>
+  <label>Night of <input id="w-date" type="date"></label>
+  <button type="button" class="mini" id="w-today">Tonight</button>
+</div>
+
+<main>
+<section id="p-chart" class="chart-tab" hidden>
+  <div id="chartbox">
+    <div id="map"></div>
+    <div class="maptools">
+      <button type="button" id="z-in" title="Zoom in">+</button>
+      <button type="button" id="z-out" title="Zoom out">&minus;</button>
+      <button type="button" id="z-reset" title="Back to the chosen view">&#8634;</button>
+    </div>
+    <div id="sunup" class="sunup" hidden></div>
+    <div id="pt-cross" class="ptcross" aria-hidden="true"></div>
+    <div id="pt-bar" class="ptbar">
+      <div id="pt-read">Starting the sensors…</div>
+      <div id="pt-center" class="ptc"></div>
+      <div class="btns"><button type="button" id="pt-fix" class="mini">Fix direction</button><button type="button" class="mini tturn" data-d="-15" hidden title="I turned 15 degrees to the left">&#8634; 15&deg;</button><button type="button" id="pt-exit" class="mini">Done</button><button type="button" class="mini tturn" data-d="15" hidden title="I turned 15 degrees to the right">15&deg; &#8635;</button></div>
+      <div id="pt-fixrow" class="chips" hidden><span class="lbl">I'm facing:</span>
+        <button type="button" data-v="0">N</button><button type="button" data-v="45">NE</button><button type="button" data-v="90">E</button><button type="button" data-v="135">SE</button>
+        <button type="button" data-v="180">S</button><button type="button" data-v="225">SW</button><button type="button" data-v="270">W</button><button type="button" data-v="315">NW</button></div>
+      <p id="pt-msg" class="hint" hidden></p>
+    </div>
+    <div id="card" class="card" hidden></div>
+    <div id="loading" class="loading">Loading the stars&hellip;</div>
+  </div>
+  <aside id="ctl">
+    <div class="grp">
+      <label>Place <select class="w-place"></select></label>
+      <label class="w-other" hidden>Position <input class="w-pos" type="text" autocomplete="off" spellcheck="false" placeholder="{{HOME_B_LAT}}, {{HOME_B_LON}}"></label>
+  <span class="w-gps hint" hidden></span>
+    </div>
+    <div class="grp">
+      <label>Date and time <input id="c-dt" type="datetime-local"></label>
+      <div class="btns">
+        <button type="button" id="c-now" class="mini">Now</button>
+        <button type="button" data-step="-1" class="mini">&minus;1 hr</button>
+        <button type="button" data-step="1" class="mini">+1 hr</button>
+        <button type="button" data-step="-24" class="mini">&minus;1 day</button>
+        <button type="button" data-step="24" class="mini">+1 day</button>
+        <button type="button" id="c-9pm" class="mini">9 PM</button>
+      </div>
+      <p class="hint" id="c-when"></p>
+    </div>
+    <div class="grp">
+      <span class="lbl">View</span>
+      <div class="chips" id="c-view">
+        <button type="button" data-v="sky">Whole sky</button>
+        <button type="button" data-v="0">N</button><button type="button" data-v="45">NE</button>
+        <button type="button" data-v="90">E</button><button type="button" data-v="135">SE</button>
+        <button type="button" data-v="180">S</button><button type="button" data-v="225">SW</button>
+        <button type="button" data-v="270">W</button><button type="button" data-v="315">NW</button>
+      </div>
+      <p class="hint" id="c-viewhint"></p>
+      <button type="button" id="c-point" class="pointbtn">Point the tablet at the sky</button>
+      <p class="hint" id="c-pointhint">Hold the tablet up like a window: the chart turns to match the sky in front of it.</p>
+    </div>
+    <div class="grp">
+      <label>Find <input id="c-find" type="search" list="c-names" autocomplete="off" spellcheck="false" placeholder="Jupiter, Vega, Orion, M31&hellip;"></label>
+      <datalist id="c-names"></datalist>
+    </div>
+    <div class="grp">
+      <span class="lbl">Show</span>
+      <div class="toggles">
+        <label class="chk"><input type="checkbox" data-k="lines"> Constellation lines</label>
+        <label class="chk"><input type="checkbox" data-k="cnames"> Constellation names</label>
+        <label class="chk"><input type="checkbox" data-k="snames"> Star names</label>
+        <label class="chk"><input type="checkbox" data-k="planets"> Planets, Sun and Moon</label>
+        <label class="chk"><input type="checkbox" data-k="mw"> Milky Way</label>
+        <label class="chk"><input type="checkbox" data-k="dsos"> Messier objects (clusters, nebulae, galaxies)</label>
+        <label class="chk"><input type="checkbox" data-k="ecl"> Ecliptic (the planets' path)</label>
+        <label class="chk"><input type="checkbox" data-k="bounds"> Constellation borders</label>
+        <label class="chk"><input type="checkbox" data-k="faint"> Faint stars, binocular view (slower)</label>
+      </div>
+    </div>
+    <details class="ref">
+      <summary>How to use the chart</summary>
+      <p><b>Whole sky:</b> the center is straight overhead and the rim is the horizon. Hold the tablet up with the direction you are facing at the bottom; the stars above that edge of the chart are the ones in front of you. East and west look swapped compared with a map, because you are looking up, not down.</p>
+      <p><b>Point the tablet at the sky:</b> hold it up like a window and the chart follows, with the circle in the middle showing what's straight ahead. It needs the secure address (https) and works best away from metal: trucks, fences and steel roofs pull the compass off. If the chart points the wrong way, move the tablet in a slow figure-8 to settle the compass, or tap Fix direction and say which way you're facing. A tablet with no compass (the plain Tab A11) follows tilting only: tap the direction you're facing, and again when you turn.</p>
+      <p><b>N, NE, E&hellip;:</b> what you see facing that way, horizon at the bottom, overhead at the top. A fist held at arm's length covers about 10&deg; of sky.</p>
+      <p>Tap a star, planet or constellation to see what it is, how high it is and when it rises and sets. Drag to look around, pinch or use + and &minus; to zoom, and &#8634; to go back.</p>
+      <p>Sources: star positions and constellation figures from d3-celestial (Olaf Frohn, BSD license), drawn from the Hipparcos and HYG catalogs; Sun, Moon, planets, eclipses and rise and set times from Astronomy Engine (Don Cross, MIT license), good to about an arcminute; meteor showers from the International Meteor Organization's working list, rounded. Licenses are in sky/vendor/.</p>
+      <p>Star sizes show brightness. Stars are drawn down to magnitude 6, about the faintest you can see on a dark night in open country; in town you will see far fewer.</p>
+    </details>
+  </aside>
+</section>
+
+<section id="p-tonight" class="page" hidden>
+  <div class="panel"><h2 id="t-head">Tonight</h2><div id="t-dark"></div></div>
+  <div class="panel"><h2>Planets</h2><p class="sub">When each planet is up while the sky is dark enough to see it. Magnitude is brightness: lower is brighter, and anything below about 1.5 stands out at a glance.</p><div class="tbl" id="t-planets"></div></div>
+  <div class="panel"><h2>Coming up</h2><div id="t-soon"></div></div>
+</section>
+
+<section id="p-moon" class="page" hidden>
+  <div class="panel moonnow"><canvas id="m-draw" width="160" height="160"></canvas><div id="m-now"></div></div>
+  <div class="panel"><h2>Phases for the next twelve months</h2><p class="sub">Full moon names are the traditional North American ones in common use. The Harvest Moon is the full moon nearest the September equinox; the Hunter's Moon is the one after it. A blue moon here is a second full moon in one calendar month.</p><div class="tbl" id="m-table"></div></div>
+</section>
+
+<section id="p-eclipses" class="page" hidden>
+  <div class="panel"><h2>Eclipses of the Moon</h2><p class="sub">Whether each one can be seen from the chosen place. A lunar eclipse looks the same from everywhere the Moon is up. Penumbral eclipses only dim the Moon slightly and are easy to miss.</p><div class="tbl" id="e-lunar"></div></div>
+  <div class="panel"><h2>Eclipses of the Sun seen from here</h2><p class="sub warn">Never look at the Sun without certified eclipse glasses or a pinhole projector, even when most of it is covered.</p><div class="tbl" id="e-local"></div></div>
+  <div class="panel"><h2>Total and annular eclipses anywhere</h2><p class="sub">Where the Moon's shadow is centered at mid-eclipse, for planning a trip.</p><div class="tbl" id="e-global"></div></div>
+</section>
+
+<section id="p-meteors" class="page" hidden>
+  <div class="panel"><h2 id="mt-head">Meteor showers</h2><p class="sub">Peak nights for the year, with the Moon at the peak. Rates are the most an observer could see under a perfectly dark sky with the radiant overhead; expect a third to half of that in dark country and far fewer in town. Meteors are best after midnight, when your side of the Earth faces forward along its orbit.</p>
+  <div class="chips" id="mt-years"></div>
+  <div class="tbl" id="mt-table"></div></div>
+  <div class="panel"><h2>Watching</h2>
+  <p class="note">Get away from lights, lie back and look about halfway up, not straight at the radiant: meteors near the radiant have short trails. Give your eyes 20 minutes to adjust and use the red light. Shower dates repeat every year to within a day; the times here are worked out for the year shown.</p></div>
+</section>
+</main>
+
+<div id="redlayer" aria-hidden="true"></div>
+
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/d3.geo.projection.min.js"></script>
+<script src="vendor/celestial.min.js"></script>
+<script src="vendor/astronomy.browser.min.js"></script>
+<script src="navlib.js"></script>
+<script src="sky.js"></script>
+</body>
+</html>

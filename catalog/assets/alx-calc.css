@@ -1,0 +1,60 @@
+/* The calculator pages (site/calcs) in the November 2026 design. build.py links this file into each page, swaps
+   the old "Alexandria · Offline calculators" line for the trail back to Tools, and adds the bottom bar.
+   The pages keep their own layout; only their colors, fonts and chrome change. Their color comes from the
+   shelf group the calculators belong to (g-emer, g-home, g-way, g-read on <body>). */
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-Regular.woff) format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-Bold.woff) format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-Italic.woff) format("woff"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Literata"; src: url(fonts/literata.woff) format("woff"); font-weight: 400 700; font-display: swap; }
+
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+  --g: #d9a646;
+  --bg: #142233; --surface: #1b2c40; --ink: #ece4d3; --muted: #9eabbb; --line: #2b3f56;
+  --tape: var(--g); --tape-ink: #142233; --tint: color-mix(in srgb, var(--g) 13%, #1b2c40);
+  --focus: #ece4d3; --warn: #e2654f; --ok: #7cc28f; --bad: #e2654f;
+  --f-display: "Literata", Georgia, serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-num: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+body.g-emer { --g: #e2654f; } body.g-home { --g: #90b56f; } body.g-way { --g: #6db3d9; } body.g-read { --g: #d9a646; }
+body { --tape: var(--g); --tint: color-mix(in srgb, var(--g) 13%, var(--surface)); }   /* worked out where --g is set */
+body { font-size: 16px; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+h1 { font: 700 2rem/1.12 var(--f-display); }
+h2 { font: 600 1.2rem/1.25 var(--f-display); }
+.blade { display: none !important; }
+.kicker { display: none; }
+input, select, textarea { font-family: var(--f-body); font-variant-numeric: tabular-nums; min-height: 44px; }
+.big { font-family: var(--f-display); font-variant-numeric: tabular-nums lining-nums; }
+.rows b, td.n { font-variant-numeric: tabular-nums lining-nums; }
+th { text-transform: none; letter-spacing: 0; font-size: .82rem; }
+nav#tabs button { font: 700 .95rem/1.2 var(--f-body); min-height: 44px; }
+nav#tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chips button { min-height: 40px; }
+.chips button[aria-pressed="true"] { color: var(--tape-ink); }
+.out { border-color: var(--g); }
+a { color: inherit; }
+footer a, .note a, .sub a { text-decoration-color: var(--g); text-underline-offset: 3px; }
+
+/* the trail at the top and the bar at the bottom, as on the catalog pages */
+nav.crumb { display: flex !important; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14.5px; color: var(--muted); min-height: 32px; margin: 0; }
+nav.crumb a { color: var(--muted); text-decoration: none; padding: 6px 0; }
+nav.crumb a:hover { color: var(--ink); }
+nav.crumb .grp { display: inline-flex; align-items: center; gap: 7px; }
+nav.crumb .grp b { width: 10px; height: 10px; border-radius: 2px; background: var(--g); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 94%, black); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.tabbar nav { max-width: 720px; margin: 0 auto; display: grid !important; grid-template-columns: repeat(6, 1fr) !important; gap: 0 !important; }
+.tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 0 10px; font: 13px/1.2 var(--f-body); color: var(--muted); text-decoration: none; }
+.tabbar a[aria-current="page"] { color: var(--ink); font-weight: 700; }
+.tabbar svg { width: 24px; height: 24px; }
+/* Daylight (13 Nov 2026): the same palette as alx.css, turned on by data-theme="light" on <html> (assets/theme.js). */
+:root[data-theme="light"] {
+  --g: #85600a;
+  --bg: #f4efe3; --surface: #fffdf8; --ink: #142233; --muted: #47586c; --line: #d3c9b3;
+  --tape-ink: #fffdf8; --focus: #142233; --warn: #b23a24; --ok: #2a7541; --bad: #b23a24;
+  color-scheme: light;
+}
+:root[data-theme="light"] body.g-emer { --g: #b23a24; } :root[data-theme="light"] body.g-home { --g: #48701f; }
+:root[data-theme="light"] body.g-way { --g: #17658f; } :root[data-theme="light"] body.g-read { --g: #85600a; }

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alexandria Field Calculators</title>
+<style>
+/* Layout: one column instrument in the Alexandria calculator family — header strip, tool tabs, one input card and one result card per tool. */
+:root{
+  --bg:#f1f3f4; --surface:#ffffff; --ink:#1a1d21; --muted:#5b636b; --line:#d6dbe0;
+  --tape:#f2c230; --tape-ink:#1a1d21; --tint:#fcf1c8; --focus:#8a5d00; --warn:#b3261e; --ok:#1f7a3f;
+  --f-display:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121416; --surface:#1b1e22; --ink:#e8eaed; --muted:#9aa2ab; --line:#2d3238;
+  --tape:#e3b21f; --tape-ink:#121416; --tint:#3a3116; --focus:#f0c84a; --warn:#ff8a80; --ok:#6fcf8f; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#121416; --surface:#1b1e22; --ink:#e8eaed; --muted:#9aa2ab; --line:#2d3238;
+  --tape:#e3b21f; --tape-ink:#121416; --tint:#3a3116; --focus:#f0c84a; --warn:#ff8a80; --ok:#6fcf8f; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:16px}
+header{display:grid;gap:10px}
+.kicker{font:600 .72rem/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font:600 2rem/1.05 var(--f-display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:62ch}
+.blade{height:26px;border-radius:3px;background-color:var(--tape);
+  background-image:repeating-linear-gradient(90deg,var(--tape-ink) 0 1.5px,transparent 1.5px 64px),repeating-linear-gradient(90deg,var(--tape-ink) 0 1px,transparent 1px 16px),repeating-linear-gradient(90deg,var(--tape-ink) 0 1px,transparent 1px 4px);
+  background-size:100% 100%,100% 46%,100% 20%;background-repeat:no-repeat}
+nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+nav button{font:600 .9rem/1 var(--f-display);padding:11px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+nav button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:12px}
+h2{font:600 1.15rem/1.2 var(--f-display);margin:0}
+.sub{margin:0;font-size:.88rem;color:var(--muted);max-width:66ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px}
+label{display:grid;gap:4px;font-size:.84rem;color:var(--muted)}
+input,select{width:100%;min-width:0;font:500 1rem/1.3 var(--f-num);padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+select{font-family:var(--f-body)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:600 .82rem/1 var(--f-body);padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--tape);color:var(--tape-ink);border-color:var(--tape)}
+.out{background:var(--tint);border:1px solid var(--tape);border-radius:8px;padding:12px 14px;display:grid;gap:8px}
+.big{font:600 1.5rem/1.2 var(--f-num);font-variant-numeric:tabular-nums}
+.big small{font:600 .9rem/1 var(--f-body);color:var(--muted);margin-left:.35em}
+.rows{display:grid;gap:4px}
+.rows div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:4px 0;font-size:.92rem}
+.rows div:last-child{border-bottom:0}
+.rows b{font:600 .95rem/1.3 var(--f-num);font-variant-numeric:tabular-nums;text-align:right}
+.note{margin:0;font-size:.84rem;color:var(--muted);max-width:68ch}
+.warn{color:var(--warn);font-weight:600}
+.okc{color:var(--ok);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+th{font:600 .72rem/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td.n{font-family:var(--f-num);text-align:right;font-variant-numeric:tabular-nums}
+tr.pick td{background:var(--tint)}
+.tbl{overflow-x:auto}
+.oils{display:grid;gap:6px}
+.oil{display:grid;grid-template-columns:minmax(0,1fr) 7rem auto;gap:8px;align-items:center}
+.oil button{font:600 .8rem/1 var(--f-body);padding:8px 10px;border-radius:5px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.add{justify-self:start;font:600 .85rem/1 var(--f-body);padding:9px 12px;border-radius:6px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+footer{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+footer p{margin:0 0 6px;max-width:70ch}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <p class="kicker">Alexandria · Offline calculators</p>
+    <h1>Field calculators</h1>
+    <p class="lede">The numbers you need when there is no one to call: canning at altitude, water treatment and supply, soap, wire sizing, pumps and hose, lumber and concrete.</p>
+    <div class="blade" aria-hidden="true"></div>
+  </header>
+  <nav id="tabs" aria-label="Calculator">
+    <button type="button" data-t="canning">Canning</button>
+    <button type="button" data-t="water">Water</button>
+    <button type="button" data-t="soap">Soap</button>
+    <button type="button" data-t="wire">Wiring</button>
+    <button type="button" data-t="pump">Pumps &amp; hose</button>
+    <button type="button" data-t="build">Lumber &amp; concrete</button>
+  </nav>
+
+  <!-- CANNING -->
+  <section class="panel" id="p-canning" aria-label="Canning at altitude">
+    <h2>Canning at altitude</h2>
+    <p class="sub">Water boils cooler as you climb, so canning needs more time in a water bath and more pressure in a pressure canner.</p>
+    <div class="chips" id="can-pre">
+      <button type="button" data-ft="100">Near sea level</button>
+      <button type="button" data-ft="2500">High plateau · about 2,500 ft</button>
+    </div>
+    <div class="grid">
+      <label for="can-ft">Elevation (feet)<input id="can-ft" type="number" inputmode="numeric" min="0" max="12000" step="50" value="2500"></label>
+      <label for="can-base">Recipe's water-bath time at sea level (minutes)<input id="can-base" type="number" inputmode="numeric" min="0" step="1" value="10"></label>
+    </div>
+    <div class="out" id="can-out"></div>
+    <p class="note">Always use the altitude table printed in the recipe when it has one; the USDA Complete Guide gives one for every product. The water-bath rule here is the National Center for Home Food Preservation's general adjustment for recipes that do not. Never shorten a pressure process time at altitude: only the pressure changes.</p>
+  </section>
+
+  <!-- WATER -->
+  <section class="panel" id="p-water" aria-label="Water" hidden>
+    <h2>Chlorine dose for a tank or cistern</h2>
+    <p class="sub">How much household bleach to add to reach a target chlorine level. Use plain, unscented bleach with no additives.</p>
+    <div class="chips" id="cl-pre">
+      <button type="button" data-ppm="6">Make water safe to drink (EPA) · 6 ppm</button>
+      <button type="button" data-ppm="2">Keep stored water fresh · 2 ppm</button>
+      <button type="button" data-ppm="50">Shock a cistern · 50 ppm</button>
+      <button type="button" data-ppm="100">Heavy shock · 100 ppm</button>
+    </div>
+    <div class="grid">
+      <label for="cl-gal">Water volume (US gallons)<input id="cl-gal" type="number" inputmode="decimal" min="0" step="10" value="1500"></label>
+      <label for="cl-ppm">Target chlorine (ppm = mg/L)<input id="cl-ppm" type="number" inputmode="decimal" min="0" step="0.5" value="50"></label>
+      <label for="cl-pct">Bleach strength (% sodium hypochlorite)<select id="cl-pct"><option value="6">6% regular</option><option value="8.25" selected>8.25% concentrated</option><option value="5.25">5.25% older bottles</option><option value="3">3% (old or opened bottle)</option><option value="12.5">12.5% pool chlorine</option></select></label>
+    </div>
+    <div class="out" id="cl-out"></div>
+    <p class="note">The EPA emergency dose is 8 drops of 6% bleach (6 drops of 8.25%) per gallon: stir, wait 30 minutes, and it should smell faintly of chlorine; if not, repeat once. Cloudy water needs filtering or settling first. Shock doses disinfect the tank and plumbing themselves: let it stand 12 to 24 hours, then flush until the chlorine tests at 4 ppm or less before anyone drinks it. A test kit or strips settle it. Bleach loses strength with age and heat; a bottle more than six months old may be well below its label.</p>
+
+    <h2>Days of water</h2>
+    <div class="grid">
+      <label for="ds-gal">Water on hand (US gallons)<input id="ds-gal" type="number" inputmode="decimal" min="0" step="10" value="1500"></label>
+      <label for="ds-use">Usable share of the tank (%)<input id="ds-use" type="number" inputmode="numeric" min="0" max="100" step="5" value="90"></label>
+      <label for="ds-ppl">People<input id="ds-ppl" type="number" inputmode="numeric" min="0" step="1" value="4"></label>
+      <label for="ds-per">Gallons per person per day<input id="ds-per" type="number" inputmode="decimal" min="0" step="0.5" value="5"></label>
+      <label for="ds-anim">Animals and other daily use (gallons)<input id="ds-anim" type="number" inputmode="decimal" min="0" step="1" value="0"></label>
+    </div>
+    <div class="chips" id="ds-pre">
+      <button type="button" data-per="1">Survival · 1 gal (FEMA minimum)</button>
+      <button type="button" data-per="5">Careful · 5 gal</button>
+      <button type="button" data-per="20">Conserving · 20 gal</button>
+      <button type="button" data-per="80">Normal household · 80 gal</button>
+    </div>
+    <div class="out" id="ds-out"></div>
+    <p class="note">The usable share allows for water below the pump intake and sediment at the bottom. Hot weather, illness and nursing raise drinking needs well above one gallon.</p>
+  </section>
+
+  <!-- SOAP -->
+  <section class="panel" id="p-soap" aria-label="Soap" hidden>
+    <h2>Lye for cold-process soap</h2>
+    <p class="sub">Enter each fat or oil by weight. The calculator gives the lye and water, with a superfat so a little oil stays unreacted and the bar is mild.</p>
+    <div class="oils" id="oils"></div>
+    <button type="button" class="add" id="addoil">Add an oil</button>
+    <div class="grid">
+      <label for="sp-unit">Weight unit<select id="sp-unit"><option value="g">grams</option><option value="oz">ounces</option></select></label>
+      <label for="sp-lye">Lye<select id="sp-lye"><option value="naoh">Sodium hydroxide (NaOH), bar soap</option><option value="koh">Potassium hydroxide (KOH, 90%), liquid soap</option></select></label>
+      <label for="sp-sf">Superfat (%)<input id="sp-sf" type="number" inputmode="decimal" min="0" max="20" step="1" value="5"></label>
+      <label for="sp-conc">Lye concentration in water (%)<input id="sp-conc" type="number" inputmode="decimal" min="25" max="40" step="1" value="33"></label>
+    </div>
+    <div class="out" id="sp-out"></div>
+    <p class="note warn">Lye burns skin and blinds. Wear goggles and gloves, add lye to water and never water to lye, and keep vinegar away from eyes: flush eyes with plain water for 15 minutes. Weigh on a scale, not by volume, and check a new recipe against a second calculator before the first batch.</p>
+    <p class="note">SAP values are typical published averages; a natural fat varies a few percent from batch to batch, which the superfat absorbs.</p>
+  </section>
+
+  <!-- WIRE -->
+  <section class="panel" id="p-wire" aria-label="Wiring" hidden>
+    <h2>Wire size and voltage drop</h2>
+    <p class="sub">Voltage lost in copper wire over a run. Length is one way; the calculation counts the return conductor.</p>
+    <div class="grid">
+      <label for="w-v">System voltage<select id="w-v"><option>12</option><option>24</option><option selected>48</option><option>120</option><option>240</option></select></label>
+      <label for="w-a">Current (amps)<input id="w-a" type="number" inputmode="decimal" min="0" step="1" value="60"></label>
+      <label for="w-ft">One-way length (feet)<input id="w-ft" type="number" inputmode="decimal" min="0" step="1" value="25"></label>
+      <label for="w-max">Allowed drop (%)<select id="w-max"><option value="1">1% battery and inverter cables</option><option value="2">2% solar array to controller</option><option value="3" selected>3% branch circuits</option><option value="5">5% total, worst acceptable</option></select></label>
+    </div>
+    <div class="out" id="w-out"></div>
+    <div class="tbl"><table id="w-tbl"><thead><tr><th>Copper size</th><th>Ω per 1,000 ft</th><th>Drop (V)</th><th>Drop (%)</th><th>Ampacity 75 °C</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">Resistance is DC copper at 75 °C from NEC Chapter 9, Table 8. Voltage drop and ampacity are separate limits: pick a size that passes both, and fuse the wire for its ampacity (NEC 240.4(D) caps 14, 12 and 10 AWG at 15, 20 and 30 A overcurrent protection). The ampacity column is NEC 310.16 for up to three current-carrying conductors in conduit or cable at 30 °C ambient; open air or fine-stranded welding cable can carry more, and heat or bundling less.</p>
+  </section>
+
+  <!-- PUMP -->
+  <section class="panel" id="p-pump" aria-label="Pumps and hose" hidden>
+    <h2>Pump head for a water line</h2>
+    <p class="sub">Total dynamic head: the height the water climbs, plus friction in the pipe, plus the pressure you want at the far end.</p>
+    <div class="grid">
+      <label for="p-gpm">Flow (US gallons per minute)<input id="p-gpm" type="number" inputmode="decimal" min="0" step="0.5" value="10"></label>
+      <label for="p-pipe">Pipe<select id="p-pipe"></select></label>
+      <label for="p-id">Inside diameter (inches)<input id="p-id" type="number" inputmode="decimal" min="0.1" step="0.001" value="1.049"></label>
+      <label for="p-mat">Material<select id="p-mat"><option value="150">PVC or polyethylene (C 150)</option><option value="140">Copper or PEX (C 140)</option><option value="120">Galvanized steel, new (C 120)</option><option value="100">Galvanized steel, old (C 100)</option></select></label>
+      <label for="p-len">Pipe length (feet)<input id="p-len" type="number" inputmode="decimal" min="0" step="10" value="200"></label>
+      <label for="p-fit">Fittings allowance (% of length)<input id="p-fit" type="number" inputmode="numeric" min="0" step="5" value="10"></label>
+      <label for="p-lift">Lift: outlet height above water level (feet)<input id="p-lift" type="number" inputmode="decimal" step="1" value="30"></label>
+      <label for="p-psi">Pressure wanted at the outlet (psi)<input id="p-psi" type="number" inputmode="decimal" min="0" step="5" value="40"></label>
+    </div>
+    <div class="out" id="p-out"></div>
+    <p class="note">Friction uses the Hazen-Williams formula for water. Keep velocity under about 5 ft/s to limit noise and water hammer. Match the pump to its curve at this flow and total head, not to its horsepower.</p>
+
+    <h2>Fire hose friction loss</h2>
+    <div class="grid">
+      <label for="h-d">Hose<select id="h-d"><option value="24">1½-inch</option><option value="15.5" selected>1¾-inch</option><option value="8">2-inch</option><option value="2">2½-inch</option><option value="0.8">3-inch (2½-in couplings)</option><option value="0.2">4-inch</option><option value="0.08">5-inch</option></select></label>
+      <label for="h-gpm">Flow (gpm)<input id="h-gpm" type="number" inputmode="numeric" min="0" step="5" value="150"></label>
+      <label for="h-ft">Hose length (feet)<input id="h-ft" type="number" inputmode="numeric" min="0" step="50" value="200"></label>
+      <label for="h-np">Nozzle pressure (psi)<select id="h-np"><option value="50">50 · smooth bore, handline</option><option value="80">80 · smooth bore, master stream</option><option value="100" selected>100 · fog nozzle</option><option value="75">75 · low-pressure fog</option></select></label>
+      <label for="h-elev">Elevation change (feet, + uphill)<input id="h-elev" type="number" inputmode="numeric" step="5" value="0"></label>
+      <label for="h-app">Appliance loss (psi)<input id="h-app" type="number" inputmode="numeric" min="0" step="5" value="0"></label>
+    </div>
+    <div class="out" id="h-out"></div>
+    <p class="note">FL = C × Q² × L with Q in hundreds of gpm and L in hundreds of feet, using the standard IFSTA coefficients. Elevation is 0.5 psi per foot (5 psi per floor above the first). Use your department's own coefficients if they differ.</p>
+  </section>
+
+  <!-- BUILD -->
+  <section class="panel" id="p-build" aria-label="Lumber and concrete" hidden>
+    <h2>Board feet</h2>
+    <div class="grid">
+      <label for="b-t">Thickness (inches, nominal)<input id="b-t" type="number" inputmode="decimal" min="0" step="0.25" value="2"></label>
+      <label for="b-w">Width (inches, nominal)<input id="b-w" type="number" inputmode="decimal" min="0" step="0.25" value="6"></label>
+      <label for="b-l">Length (feet)<input id="b-l" type="number" inputmode="decimal" min="0" step="1" value="8"></label>
+      <label for="b-n">Pieces<input id="b-n" type="number" inputmode="numeric" min="0" step="1" value="20"></label>
+      <label for="b-p">Price per board foot (optional)<input id="b-p" type="number" inputmode="decimal" min="0" step="0.01" value=""></label>
+    </div>
+    <div class="out" id="b-out"></div>
+    <p class="note">One board foot is 144 cubic inches: 1 in × 12 in × 12 in. Dimension lumber is priced on nominal size, so a 2×6 counts as 2 × 6 even though it measures 1½ × 5½.</p>
+
+    <h2>Concrete</h2>
+    <div class="chips" id="c-shape">
+      <button type="button" data-s="slab" aria-pressed="true">Slab or footing</button>
+      <button type="button" data-s="round">Round holes or tubes</button>
+    </div>
+    <div class="grid" id="c-slab">
+      <label for="c-l">Length (feet)<input id="c-l" type="number" inputmode="decimal" min="0" step="0.5" value="10"></label>
+      <label for="c-w">Width (feet)<input id="c-w" type="number" inputmode="decimal" min="0" step="0.5" value="10"></label>
+      <label for="c-t">Thickness (inches)<input id="c-t" type="number" inputmode="decimal" min="0" step="0.5" value="4"></label>
+    </div>
+    <div class="grid" id="c-round" hidden>
+      <label for="c-d">Diameter (inches)<input id="c-d" type="number" inputmode="decimal" min="0" step="1" value="12"></label>
+      <label for="c-h">Depth (inches)<input id="c-h" type="number" inputmode="decimal" min="0" step="1" value="36"></label>
+      <label for="c-n">How many<input id="c-n" type="number" inputmode="numeric" min="0" step="1" value="6"></label>
+    </div>
+    <div class="grid">
+      <label for="c-waste">Waste allowance (%)<input id="c-waste" type="number" inputmode="numeric" min="0" step="5" value="10"></label>
+    </div>
+    <div class="out" id="c-out"></div>
+    <p class="note">Bag yields are typical for premixed concrete: 80 lb ≈ 0.60 ft³, 60 lb ≈ 0.45 ft³, 40 lb ≈ 0.30 ft³. Check the bag; mixes vary.</p>
+  </section>
+
+  <footer>
+    <p>Sources: USDA Complete Guide to Home Canning (2015) and NCHFP; EPA and CDC guidance on disinfection; NEC 2023 Chapter 9 Table 8 and Table 310.16; Hazen-Williams; IFSTA hose friction coefficients. These are working figures for the field; when a printed source in this library gives a specific value, use it.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const num=id=>{const v=parseFloat(String($("#"+id).value).replace(/,/g,""));return isFinite(v)?v:NaN;};
+const f=(x,d=1)=>isFinite(x)?x.toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:0}):"—";
+const rows=a=>'<div class="rows">'+a.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join("")+"</div>";
+let S={tab:"canning"};try{Object.assign(S,JSON.parse(localStorage.getItem("alx-field")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("alx-field",JSON.stringify(S))}catch(e){}};
+const TABS=["canning","water","soap","wire","pump","build"];
+function setTab(t){if(!TABS.includes(t))t="canning";S.tab=t;save();
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t?"true":"false"));
+  TABS.forEach(x=>$("#p-"+x).hidden=x!==t);try{history.replaceState(null,"","#"+t)}catch(e){}}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+window.addEventListener("hashchange",()=>setTab(location.hash.slice(1)));
+function chips(sel,attr,target,cb){document.querySelectorAll(sel+" button").forEach(b=>b.onclick=()=>{$("#"+target).value=b.dataset[attr];cb();});}
+function markChips(sel,attr,val){document.querySelectorAll(sel+" button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset[attr]===val)));}
+
+/* ---------- canning ---------- */
+function canning(ft){
+  const bath=ft<=1000?0:ft<=3000?5:ft<=6000?10:ft<=8000?15:ft<=10000?20:NaN;
+  const dial=ft<=2000?11:ft<=4000?12:ft<=6000?13:ft<=8000?14:ft<=10000?15:NaN;
+  const weighted=ft<=1000?10:ft<=10000?15:NaN;
+  return{bath,dial,weighted};}
+function drawCan(){const ft=num("can-ft"),base=num("can-base"),c=canning(ft);markChips("#can-pre","ft",ft);
+  if(!isFinite(c.bath)){$("#can-out").innerHTML='<p class="warn">Above 10,000 ft the USDA tables stop. Use a recipe written for your elevation.</p>';return;}
+  $("#can-out").innerHTML=`<div class="big">${isFinite(base)?f(base+c.bath,0):"+"+c.bath}<small>minutes in a water bath${isFinite(base)?" (+"+c.bath+")":""}</small></div>`+
+    rows([["Water-bath time added at "+f(ft,0)+" ft","+"+c.bath+" min"],["Dial-gauge pressure canner",c.dial+" psi"],["Weighted-gauge pressure canner",c.weighted+" psi"]]);}
+["can-ft","can-base"].forEach(id=>$("#"+id).addEventListener("input",drawCan));chips("#can-pre","ft","can-ft",drawCan);
+
+/* ---------- chlorine ---------- */
+function bleachGallons(gal,ppm,pct){return gal*ppm/(pct*10000);}
+function drawCl(){const gal=num("cl-gal"),ppm=num("cl-ppm"),pct=num("cl-pct");markChips("#cl-pre","ppm",ppm);
+  const bg=bleachGallons(gal,ppm,pct),oz=bg*128,ml=bg*3785.411784,cups=bg*16,tsp=oz*6,drops=ml*20;
+  let main=bg>=1?f(bg,2)+"<small>gallons of bleach</small>":oz>=8?f(cups,2)+"<small>cups of bleach</small>":oz>=1?f(oz,1)+"<small>fluid ounces of bleach</small>":tsp>=1?f(tsp,1)+"<small>teaspoons of bleach</small>":f(drops,0)+"<small>drops of bleach</small>";
+  $("#cl-out").innerHTML=`<div class="big">${main}</div>`+rows([["US gallons",f(bg,3)],["Fluid ounces",f(oz,1)],["Millilitres",f(ml,0)],["Per gallon of water",f(drops/(gal||NaN),1)+" drops"]])+
+    (ppm>10?'<p class="note warn">Too strong to drink. After the contact time, flush until it tests 4 ppm or less.</p>':'');}
+["cl-gal","cl-ppm","cl-pct"].forEach(id=>$("#"+id).addEventListener("input",drawCl));chips("#cl-pre","ppm","cl-ppm",drawCl);
+
+/* ---------- days of supply ---------- */
+function drawDs(){const g=num("ds-gal")*num("ds-use")/100,ppl=num("ds-ppl"),per=num("ds-per"),an=num("ds-anim")||0;markChips("#ds-pre","per",per);
+  const daily=ppl*per+an,days=g/daily;
+  $("#ds-out").innerHTML=`<div class="big">${isFinite(days)?f(days,days<10?1:0):"—"}<small>days</small></div>`+rows([["Usable water",f(g,0)+" gal"],["Daily use",f(daily,1)+" gal"],["Weeks",f(days/7,1)]]);}
+["ds-gal","ds-use","ds-ppl","ds-per","ds-anim"].forEach(id=>$("#"+id).addEventListener("input",drawDs));chips("#ds-pre","per","ds-per",drawDs);
+
+/* ---------- soap ---------- */
+const SAP={"Olive oil":0.135,"Coconut oil (76°)":0.183,"Palm oil":0.142,"Lard":0.138,"Beef tallow":0.143,"Castor oil":0.128,"Shea butter":0.128,"Cocoa butter":0.137,"Sunflower oil":0.134,"Canola oil":0.124,"Avocado oil":0.133,"Sweet almond oil":0.136,"Sesame oil":0.133,"Soybean oil":0.135,"Beeswax":0.069};
+const oils=$("#oils");
+function oilRow(name,wt){const d=document.createElement("div");d.className="oil";
+  const sel=document.createElement("select");sel.setAttribute("aria-label","Oil");Object.keys(SAP).forEach(k=>{const o=document.createElement("option");o.textContent=k;sel.appendChild(o);});sel.value=name;
+  const inp=document.createElement("input");inp.type="number";inp.inputMode="decimal";inp.min="0";inp.step="1";inp.value=wt;inp.setAttribute("aria-label","Weight");
+  const rm=document.createElement("button");rm.type="button";rm.textContent="Remove";rm.onclick=()=>{d.remove();drawSoap();};
+  [sel,inp].forEach(e=>e.addEventListener("input",drawSoap));d.append(sel,inp,rm);oils.appendChild(d);}
+oilRow("Olive oil",500);oilRow("Coconut oil (76°)",300);oilRow("Lard",200);
+$("#addoil").onclick=()=>{oilRow("Olive oil",0);drawSoap();};
+function soapCalc(list,sf,koh,conc){let oil=0,naoh=0;list.forEach(([n,w])=>{if(SAP[n]&&w>0){oil+=w;naoh+=w*SAP[n];}});
+  let lye=naoh*(1-sf/100);if(koh)lye=lye*1.403/0.90;const water=lye*(100-conc)/conc;return{oil,lye,water};}
+function drawSoap(){const list=[...oils.children].map(d=>[d.querySelector("select").value,parseFloat(d.querySelector("input").value)||0]);
+  const u=$("#sp-unit").value,koh=$("#sp-lye").value==="koh",r=soapCalc(list,num("sp-sf")||0,koh,num("sp-conc")||33);
+  $("#sp-out").innerHTML=`<div class="big">${f(r.lye,1)}<small>${u} of ${koh?"KOH":"NaOH"}</small></div>`+rows([["Water",f(r.water,1)+" "+u],["Total oils",f(r.oil,1)+" "+u],["Water as % of oils",f(r.water/r.oil*100,1)+"%"]]);}
+["sp-unit","sp-lye","sp-sf","sp-conc"].forEach(id=>$("#"+id).addEventListener("input",drawSoap));
+
+/* ---------- wire ---------- */
+const AWG=[["14 AWG",3.07,20],["12 AWG",1.93,25],["10 AWG",1.21,35],["8 AWG",0.764,50],["6 AWG",0.491,65],["4 AWG",0.308,85],["3 AWG",0.245,100],["2 AWG",0.194,115],["1 AWG",0.154,130],["1/0",0.122,150],["2/0",0.0967,175],["3/0",0.0766,200],["4/0",0.0608,230]];
+function vdrop(ohmPerK,amps,ft){return 2*ft*amps*ohmPerK/1000;}
+function drawWire(){const V=num("w-v"),A=num("w-a"),L=num("w-ft"),mx=num("w-max");let pick=null;const tb=$("#w-tbl tbody");tb.innerHTML="";
+  AWG.forEach(([n,r,amp])=>{const d=vdrop(r,A,L),p=d/V*100,ok=p<=mx&&amp>=A;if(ok&&!pick)pick=[n,d,p,amp];
+    const tr=document.createElement("tr");if(pick&&pick[0]===n)tr.className="pick";
+    tr.innerHTML=`<td>${n}</td><td class="n">${r}</td><td class="n">${f(d,2)}</td><td class="n ${p<=mx?"okc":""}">${f(p,2)}</td><td class="n ${amp>=A?"":"warn"}">${amp} A</td>`;tb.appendChild(tr);});
+  $("#w-out").innerHTML=pick?`<div class="big">${pick[0]}<small>smallest size that passes</small></div>`+rows([["Voltage drop",f(pick[1],2)+" V ("+f(pick[2],2)+"%)"],["Voltage at the load",f(V-pick[1],2)+" V"],["Ampacity",pick[3]+" A at 75 °C"]])
+    :'<p class="warn">Nothing up to 4/0 passes both limits. Shorten the run, raise the voltage or run conductors in parallel.</p>';}
+["w-v","w-a","w-ft","w-max"].forEach(id=>$("#"+id).addEventListener("input",drawWire));
+
+/* ---------- pump ---------- */
+const PIPE=[["½-inch Sch 40",0.622],["¾-inch Sch 40",0.824],["1-inch Sch 40",1.049],["1¼-inch Sch 40",1.380],["1½-inch Sch 40",1.610],["2-inch Sch 40",2.067],["3-inch Sch 40",3.068],["Custom",null]];
+const ps=$("#p-pipe");PIPE.forEach(([n,d])=>{const o=document.createElement("option");o.textContent=n;o.value=d??"";ps.appendChild(o);});ps.value="1.049";
+ps.addEventListener("input",()=>{if(ps.value)$("#p-id").value=ps.value;drawPump();});
+function hazen(gpm,idIn,C,ft){return 4.52*Math.pow(gpm,1.852)/(Math.pow(C,1.852)*Math.pow(idIn,4.8704))*ft;} // psi
+function drawPump(){const Q=num("p-gpm"),d=num("p-id"),C=num("p-mat"),L=num("p-len")*(1+(num("p-fit")||0)/100),lift=num("p-lift"),psi=num("p-psi")||0;
+  const fpsi=hazen(Q,d,C,L),fft=fpsi*2.3067,tdh=lift+fft+psi*2.3067,vel=0.4085*Q/(d*d);
+  $("#p-out").innerHTML=`<div class="big">${f(tdh,0)}<small>feet total dynamic head (${f(tdh/2.3067,1)} psi)</small></div>`+
+    rows([["Lift",f(lift,0)+" ft"],["Pipe friction",f(fft,1)+" ft ("+f(fpsi,1)+" psi)"],["Outlet pressure",f(psi*2.3067,0)+" ft ("+f(psi,0)+" psi)"],["Water velocity",f(vel,1)+" ft/s"+(vel>5?" — high":"")]]);}
+["p-gpm","p-id","p-mat","p-len","p-fit","p-lift","p-psi"].forEach(id=>$("#"+id).addEventListener("input",drawPump));
+function hoseFL(C,gpm,ft){const q=gpm/100;return C*q*q*(ft/100);}
+function drawHose(){const C=num("h-d"),Q=num("h-gpm"),L=num("h-ft"),np=num("h-np"),el=num("h-elev")||0,ap=num("h-app")||0;
+  const fl=hoseFL(C,Q,L),ep=0.5*el,pdp=np+fl+ep+ap;
+  $("#h-out").innerHTML=`<div class="big">${f(pdp,0)}<small>psi pump discharge pressure</small></div>`+rows([["Nozzle pressure",f(np,0)+" psi"],["Friction loss",f(fl,0)+" psi"],["Elevation",(ep>=0?"+":"")+f(ep,0)+" psi"],["Appliances",f(ap,0)+" psi"]]);}
+["h-d","h-gpm","h-ft","h-np","h-elev","h-app"].forEach(id=>$("#"+id).addEventListener("input",drawHose));
+
+/* ---------- lumber & concrete ---------- */
+function drawBoard(){const bf=num("b-t")*num("b-w")*num("b-l")/12*num("b-n"),p=num("b-p");
+  $("#b-out").innerHTML=`<div class="big">${f(bf,1)}<small>board feet</small></div>`+rows([["Per piece",f(bf/num("b-n"),2)+" bd ft"],["Cost",isFinite(p)?"$"+f(bf*p,2):"enter a price"]]);}
+["b-t","b-w","b-l","b-n","b-p"].forEach(id=>$("#"+id).addEventListener("input",drawBoard));
+let shape="slab";document.querySelectorAll("#c-shape button").forEach(b=>b.onclick=()=>{shape=b.dataset.s;document.querySelectorAll("#c-shape button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));$("#c-slab").hidden=shape!=="slab";$("#c-round").hidden=shape!=="round";drawConc();});
+function drawConc(){let ft3=shape==="slab"?num("c-l")*num("c-w")*num("c-t")/12:Math.PI*Math.pow(num("c-d")/24,2)*num("c-h")/12*num("c-n");
+  ft3*=1+(num("c-waste")||0)/100;const yd=ft3/27;
+  $("#c-out").innerHTML=`<div class="big">${f(yd,2)}<small>cubic yards (${f(ft3,1)} ft³)</small></div>`+rows([["80-lb bags",f(Math.ceil(ft3/0.6),0)],["60-lb bags",f(Math.ceil(ft3/0.45),0)],["40-lb bags",f(Math.ceil(ft3/0.3),0)]]);}
+["c-l","c-w","c-t","c-d","c-h","c-n","c-waste"].forEach(id=>$("#"+id).addEventListener("input",drawConc));
+
+/* ---------- start ---------- */
+drawCan();drawCl();drawDs();drawSoap();drawWire();drawPump();drawHose();drawBoard();drawConc();
+setTab((location.hash||"").slice(1)||S.tab);
+window.__alx={canning,bleachGallons,soapCalc,vdrop,hazen,hoseFL};
+})();
+</script>
+</body>
+</html>

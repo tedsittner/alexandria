@@ -1,0 +1,911 @@
+[
+ {
+  "id": "wp-maxi",
+  "s": "core",
+  "title": "Wikipedia EN, full with images",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "wp-nopic",
+  "s": "core",
+  "title": "Wikipedia EN, text only",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "wp-simple",
+  "s": "core",
+  "title": "Simple English Wikipedia",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "wp-knots",
+  "s": "core",
+  "title": "Knots by Wikipedia",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "wiktionary",
+  "s": "core",
+  "title": "Wiktionary EN",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "wikibooks",
+  "s": "core",
+  "title": "Wikibooks EN",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "gutenberg",
+  "s": "core",
+  "title": "Project Gutenberg EN — taken as 27 subject shelves",
+  "source": "Kiwix",
+  "url": "https://download.kiwix.org/zim/gutenberg",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "wikisource",
+  "s": "core",
+  "title": "Wikisource EN",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "wikivoyage",
+  "s": "core",
+  "title": "Wikivoyage EN",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "wikihow",
+  "s": "core",
+  "title": "wikiHow (2023 archive)",
+  "source": "Kiwix archive",
+  "url": "https://download.kiwix.org/archive/zim/wikihow/",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-a",
+  "s": "core",
+  "title": "Gutenberg — General works (A)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "gb-b",
+  "s": "core",
+  "title": "Gutenberg — Philosophy, psychology, religion (B)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-c",
+  "s": "core",
+  "title": "Gutenberg — Archaeology and genealogy (C)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-d",
+  "s": "core",
+  "title": "Gutenberg — World history (D)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-e",
+  "s": "core",
+  "title": "Gutenberg — History of the Americas (E)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-f",
+  "s": "core",
+  "title": "Gutenberg — Regional American history (F)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-h",
+  "s": "core",
+  "title": "Gutenberg — Social sciences (H)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-q",
+  "s": "core",
+  "title": "Gutenberg — Science (Q)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "gb-z",
+  "s": "core",
+  "title": "Gutenberg — Bibliography and library science (Z)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-pe",
+  "s": "core",
+  "title": "Gutenberg — English language and grammar (PE)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "wpmed",
+  "s": "med",
+  "title": "WikiMed Medical Encyclopedia",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "wikem",
+  "s": "med",
+  "title": "WikEM",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "zimgit-med",
+  "s": "med",
+  "title": "Medical Library (zimgit)",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "medlineplus",
+  "s": "med",
+  "title": "MedlinePlus",
+  "source": "National Library of Medicine",
+  "url": "https://medlineplus.gov",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "gb-r",
+  "s": "med",
+  "title": "Gutenberg — Medicine (R)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "hesperian",
+  "s": "med",
+  "title": "Hesperian health guides — 16 titles",
+  "source": "Hesperian",
+  "url": "https://store.hesperian.org/collections/free-downloads",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "erg",
+  "s": "med",
+  "title": "Emergency Response Guidebook",
+  "source": "PHMSA",
+  "url": "https://www.phmsa.dot.gov/training/hazmat/erg/emergency-response-guidebook-erg",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "niosh",
+  "s": "med",
+  "title": "NIOSH Pocket Guide to Chemical Hazards",
+  "source": "CDC/NIOSH",
+  "url": "https://www.cdc.gov/niosh/npg/",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "who",
+  "s": "med",
+  "title": "WHO emergency and surgical care field guides",
+  "source": "WHO",
+  "url": "https://www.who.int/publications",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "trauma",
+  "s": "med",
+  "title": "Modern trauma care — Stop the Bleed, TCCC and TECC, JTS guidelines and war surgery",
+  "source": "DoD / ACS / C-TECC / ICRC / WHO",
+  "url": "https://jts.health.mil/index.cfm/PI_CPGs/cpgs",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "vet",
+  "s": "med",
+  "title": "Livestock and poultry health bulletins",
+  "source": "Extension services",
+  "url": "https://archive.org/details/keepinglivestock00unit",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "dailymed",
+  "s": "med",
+  "title": "DailyMed drug label archive",
+  "source": "NLM / FDA",
+  "url": "https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-drug-labels.cfm",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "readygov",
+  "s": "fire",
+  "title": "Ready.gov",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "zimgit-disaster",
+  "s": "fire",
+  "title": "Post Disaster Resource Library (zimgit)",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "irpg",
+  "s": "fire",
+  "title": "NWCG Incident Response Pocket Guide and Fireline Handbook",
+  "source": "NWCG",
+  "url": "https://www.nwcg.gov/publications",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "fema",
+  "s": "fire",
+  "title": "FEMA ICS forms and IS course material",
+  "source": "FEMA",
+  "url": "https://training.fema.gov",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "cameo",
+  "s": "fire",
+  "title": "CAMEO chemical database",
+  "source": "EPA/NOAA",
+  "url": "https://www.epa.gov/cameo",
+  "format": "app+data",
+  "tier": 2
+ },
+ {
+  "id": "nist",
+  "s": "fire",
+  "title": "NIST and USFA fire research reports",
+  "source": "NIST / USFA",
+  "url": "https://www.usfa.fema.gov",
+  "format": "PDF",
+  "tier": 3
+ },
+ {
+  "id": "gb-s",
+  "s": "land",
+  "title": "Gutenberg — Agriculture (S)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "basedcooking",
+  "s": "land",
+  "title": "based.cooking",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "canning",
+  "s": "land",
+  "title": "USDA Complete Guide to Home Canning and NCHFP",
+  "source": "USDA / NCHFP",
+  "url": "https://nchfp.uga.edu",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "wsu",
+  "s": "land",
+  "title": "WSU Extension bulletins and PNW pest, disease and weed handbooks",
+  "source": "WSU / PNW",
+  "url": "https://pubs.extension.wsu.edu",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "soils",
+  "s": "land",
+  "title": "NRCS soil surveys",
+  "source": "USDA NRCS",
+  "url": "https://websoilsurvey.nrcs.usda.gov",
+  "format": "PDF + GIS",
+  "tier": 1
+ },
+ {
+  "id": "plants",
+  "s": "land",
+  "title": "USDA PLANTS database and WA native plant guides",
+  "source": "USDA / WNPS",
+  "url": "https://plants.usda.gov",
+  "format": "data + PDF",
+  "tier": 2
+ },
+ {
+  "id": "appropedia",
+  "s": "land",
+  "title": "Appropedia",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "soap",
+  "s": "land",
+  "title": "Soap making — saponification tables and lye handling",
+  "source": "Public domain / Gutenberg",
+  "url": "",
+  "format": "EPUB",
+  "tier": 3
+ },
+ {
+  "id": "practical",
+  "s": "land",
+  "title": "Practical Action and Wikifarmer",
+  "source": "Practical Action",
+  "url": "https://practicalaction.org",
+  "format": "PDF",
+  "tier": 3
+ },
+ {
+  "id": "seed",
+  "s": "land",
+  "title": "Seed saving and grower guides",
+  "source": "Johnny's / SSE",
+  "url": "https://www.johnnyseeds.com/growers-library/",
+  "format": "PDF",
+  "tier": 3
+ },
+ {
+  "id": "forage",
+  "s": "land",
+  "title": "PNW foraging, mushroom and fish and game identification",
+  "source": "Various",
+  "url": "",
+  "format": "PDF",
+  "tier": 3
+ },
+ {
+  "id": "gb-t",
+  "s": "shop",
+  "title": "Gutenberg — Technology (T)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "ifixit",
+  "s": "shop",
+  "title": "iFixit repair guides",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "gb-u",
+  "s": "shop",
+  "title": "Gutenberg — Military science (U)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "stackex",
+  "s": "shop",
+  "title": "Stack Exchange — 16 sites",
+  "source": "Kiwix",
+  "url": "https://download.kiwix.org/zim/stack_exchange",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "shopmath",
+  "s": "shop",
+  "title": "Public-domain shop and machining references",
+  "source": "Public domain",
+  "url": "",
+  "format": "PDF",
+  "tier": 3
+ },
+ {
+  "id": "survivor",
+  "s": "shop",
+  "title": "Survivor Library (pre-1930 trades books)",
+  "source": "survivorlibrary.com",
+  "url": "https://www.survivorlibrary.com/index.php/main-category-index/",
+  "format": "PDF",
+  "tier": 3
+ },
+ {
+  "id": "armytm",
+  "s": "shop",
+  "title": "US Army field and technical manuals",
+  "source": "Internet Archive",
+  "url": "https://archive.org/details/field-technical-manuals",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "loghome",
+  "s": "shop",
+  "title": "Log home maintenance — checking, chinking, borate treatment",
+  "source": "Extension / manufacturers",
+  "url": "",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "zimgit-water",
+  "s": "power",
+  "title": "Water Treatment Library (zimgit)",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 1
+ },
+ {
+  "id": "cistern",
+  "s": "power",
+  "title": "Cistern cleaning, disinfection and stored-water management",
+  "source": "Extension / CDC",
+  "url": "https://www.cdc.gov/healthywater/drinking/private/wells/disinfecting.html",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "wells",
+  "s": "power",
+  "title": "Well logs near the property",
+  "source": "WA Ecology / USGS",
+  "url": "https://fortress.wa.gov/ecy/gispublic/DataDownload/WR_GEO_WellReports.htm",
+  "format": "HTML",
+  "tier": 1
+ },
+ {
+  "id": "rainwater",
+  "s": "power",
+  "title": "Texas Manual on Rainwater Harvesting and WA Ecology guidance",
+  "source": "TWDB / WA Ecology",
+  "url": "https://www.twdb.texas.gov/publications/conservation/",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "waterguides",
+  "s": "power",
+  "title": "WHO and EPA drinking water guidance, and field water manuals",
+  "source": "WHO / EPA / US Army",
+  "url": "https://www.who.int/publications",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "haulwater",
+  "s": "power",
+  "title": "Hauled potable water — source, tank sanitation and transfer",
+  "source": "State / county health",
+  "url": "",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "freeze",
+  "s": "power",
+  "title": "Freeze protection for tanks, lines and pumps",
+  "source": "Extension",
+  "url": "",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "energypedia",
+  "s": "power",
+  "title": "energypedia",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "solar",
+  "s": "power",
+  "title": "Solar and battery system manuals",
+  "source": "Manufacturers",
+  "url": "",
+  "format": "PDF",
+  "tier": 1
+ },
+ {
+  "id": "linux",
+  "s": "power",
+  "title": "Raspberry Pi docs, Debian manuals, man pages, Kiwix docs",
+  "source": "Various",
+  "url": "https://www.raspberrypi.com/documentation/",
+  "format": "HTML",
+  "tier": 1
+ },
+ {
+  "id": "genset",
+  "s": "power",
+  "title": "Generator, pump and small-engine manuals",
+  "source": "Manufacturers",
+  "url": "",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "ham",
+  "s": "power",
+  "title": "FCC Part 97 and amateur band plans",
+  "source": "FCC / ARRL",
+  "url": "https://www.ecfr.gov/current/title-47/part-97",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "license",
+  "s": "power",
+  "title": "Amateur license study: question pools and study guide",
+  "source": "NCVEC / KB6NU",
+  "url": "https://ncvec.org",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "interop",
+  "s": "power",
+  "title": "Interoperability field guides (NIFOG, AUXFOG)",
+  "source": "CISA / DHS",
+  "url": "",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "radiotm",
+  "s": "power",
+  "title": "International Morse Code, Army manual TM 11-459 (1957)",
+  "source": "US Army",
+  "url": "",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "osm-pbf",
+  "s": "maps",
+  "title": "OpenStreetMap extract — Washington",
+  "source": "Geofabrik",
+  "url": "https://download.geofabrik.de/north-america/us/washington.html",
+  "format": "OSM PBF",
+  "tier": 1
+ },
+ {
+  "id": "gb-v",
+  "s": "maps",
+  "title": "Gutenberg — Naval science (V)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "gb-g",
+  "s": "maps",
+  "title": "Gutenberg — Geography, anthropology, recreation (G)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "osm",
+  "s": "maps",
+  "title": "OsmAnd offline map — Washington",
+  "source": "OsmAnd / OSM",
+  "url": "https://osmand.net",
+  "format": "OBF",
+  "tier": 1
+ },
+ {
+  "id": "topo",
+  "s": "maps",
+  "title": "USGS 7.5-minute topo quads — Washington",
+  "source": "USGS",
+  "url": "https://ngmdb.usgs.gov/topoview/",
+  "format": "GeoPDF",
+  "tier": 2
+ },
+ {
+  "id": "charts",
+  "s": "maps",
+  "title": "NOAA electronic charts — all Washington waters",
+  "source": "NOAA",
+  "url": "https://www.charts.noaa.gov",
+  "format": "ENC (S-57)",
+  "tier": 2
+ },
+ {
+  "id": "imagery-state",
+  "s": "maps",
+  "title": "NAIP aerial imagery — Washington statewide",
+  "source": "USDA NAIP via AWS",
+  "url": "https://registry.opendata.aws/naip/",
+  "format": "PMTiles",
+  "tier": 2
+ },
+ {
+  "id": "flood",
+  "s": "maps",
+  "title": "FEMA flood zones",
+  "source": "FEMA",
+  "url": "https://msc.fema.gov",
+  "format": "GIS",
+  "tier": 3
+ },
+ {
+  "id": "gb-j",
+  "s": "law",
+  "title": "Gutenberg — Political science (J)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-k",
+  "s": "law",
+  "title": "Gutenberg — Law (K)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "rcw",
+  "s": "law",
+  "title": "RCW and WAC",
+  "source": "WA Legislature",
+  "url": "https://lawfilesext.leg.wa.gov/law/RCWPDF/",
+  "format": "PDF",
+  "tier": 2
+ },
+ {
+  "id": "cfr",
+  "s": "law",
+  "title": "US Code and core CFR titles",
+  "source": "House OLRC / GPO",
+  "url": "https://www.govinfo.gov/bulkdata/ECFR",
+  "format": "XML",
+  "tier": 3
+ },
+ {
+  "id": "gb-l",
+  "s": "learn",
+  "title": "Gutenberg — Education (L)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "schools",
+  "s": "learn",
+  "title": "Vikidia — children's encyclopedia",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "openstax",
+  "s": "learn",
+  "title": "LibreTexts — 13 subject libraries",
+  "source": "Kiwix / LibreTexts",
+  "url": "https://libretexts.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "khan",
+  "s": "learn",
+  "title": "Khan Academy video library",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "ted",
+  "s": "learn",
+  "title": "TED talks",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "crashcourse",
+  "s": "learn",
+  "title": "Crash Course",
+  "source": "Kiwix",
+  "url": "https://library.kiwix.org",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "gb-pz",
+  "s": "lit",
+  "title": "Gutenberg — Children's and juvenile fiction (PZ)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 2
+ },
+ {
+  "id": "gb-pr",
+  "s": "lit",
+  "title": "Gutenberg — British literature (PR)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-ps",
+  "s": "lit",
+  "title": "Gutenberg — American literature (PS)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-n",
+  "s": "lit",
+  "title": "Gutenberg — Fine arts (N)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-pq",
+  "s": "lit",
+  "title": "Gutenberg — Romance-language literature (PQ)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-m",
+  "s": "lit",
+  "title": "Gutenberg — Music and scores (M)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "gb-pn",
+  "s": "lit",
+  "title": "Gutenberg — Literary history and criticism (PN)",
+  "source": "Kiwix",
+  "url": "",
+  "format": "ZIM",
+  "tier": 3
+ },
+ {
+  "id": "image",
+  "s": "sys",
+  "title": "Raspberry Pi OS image, Kiwix binaries and apt package cache",
+  "source": "Your build",
+  "url": "",
+  "format": "image",
+  "tier": 1
+ },
+ {
+  "id": "software",
+  "s": "sys",
+  "title": "Software kit: firmware and installers",
+  "source": "CHIRP, W1HKJ and others",
+  "url": "",
+  "format": "installers",
+  "tier": 1
+ },
+ {
+  "id": "scripts",
+  "s": "sys",
+  "title": "Build scripts, manifest and SHA-256 checksums",
+  "source": "Your build",
+  "url": "",
+  "format": "repo",
+  "tier": 1
+ },
+ {
+  "id": "calcs",
+  "s": "sys",
+  "title": "Offline calculators for the front-end",
+  "source": "Your build",
+  "url": "",
+  "format": "HTML",
+  "tier": 2
+ }
+]
