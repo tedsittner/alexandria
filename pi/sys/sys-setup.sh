@@ -9,7 +9,7 @@
 # Pieces:
 #   alx-sys.service   user 'alxsys' (groups video for vcgencmd), 127.0.0.1:8097, Python standard library only
 #   data              /srv/library/_system/sys (sys.sqlite: per-minute history 30 days, events, the PIN as scrypt)
-#   sudo rules        /etc/sudoers.d/alx-sys: reboot, poweroff and restarting the listed library services only
+#   sudo rules        /etc/sudoers.d/alx-sys: reboot, poweroff, restarting the listed library services, setting the clock
 #   nginx             snippets/alx-sys.conf: /api/sys/ -> the service (passes X-Forwarded-Proto; actions need https)
 #   secret            /etc/alexandria/sys-secret (root:alxsys 640), the same file as on the Jetson
 set -euo pipefail
@@ -42,12 +42,13 @@ esac
 
 sudo -v || { echo "STOP: sudo needs your password; run this with ssh -t"; exit 1; }
 [ -d /srv/library/_system ] || { echo "STOP: /srv/library isn't mounted"; exit 1; }
-[ -f "$SRC/sysd.py" ] || { echo "STOP: sysd.py isn't beside this script"; exit 1; }
+for f in sysd.py set-clock.py; do [ -f "$SRC/$f" ] || { echo "STOP: $f isn't beside this script"; exit 1; }; done
 
 echo "== 1. user and program"
 id alxsys >/dev/null 2>&1 || sudo useradd --system --no-create-home --shell /usr/sbin/nologin alxsys
 getent group video >/dev/null && sudo usermod -aG video alxsys
 sudo install -D -m 755 "$SRC/sysd.py" "$DEST/sysd.py"
+sudo install -m 755 -o root -g root "$SRC/set-clock.py" /usr/local/sbin/alx-set-clock
 sudo install -d -o alxsys -g alxsys -m 700 "$DATA"
 command -v iw >/dev/null || echo "  note: 'iw' isn't installed, so WiFi clients are counted from DHCP leases instead"
 command -v vcgencmd >/dev/null || echo "  note: vcgencmd is missing, so throttling and supply voltage won't show"
@@ -70,6 +71,7 @@ tmp=$(mktemp)
     echo "# Alexandria system controls (sys-setup.sh). The System page asks for the control PIN first."
     printf 'alxsys ALL=(root) NOPASSWD: /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff'
     for u in $UNITS; do printf ', /usr/bin/systemctl restart %s.service' "$u"; done
+    printf ', /usr/local/sbin/alx-set-clock ""'           # no arguments: the time goes in on standard input
     echo
 } > "$tmp"
 if sudo visudo -cf "$tmp" >/dev/null; then

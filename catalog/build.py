@@ -728,6 +728,7 @@ def systems_detail():
            '<div class="uchips" data-f="units"></div><div class="sparks" data-f="spark"></div>%s</section>')
     return ('<div id="sysdetail"><h2>Systems</h2><div class="syscards">%s</div><div class="syswarn" id="syswarn" data-all="1" hidden></div>'
             '<p class="sysstatus" id="sysstatus" role="status" hidden></p>'
+            '<div class="callout" id="sysclock" hidden><p></p><button type="button" class="btn">Set the clock</button></div>'
             '<p class="callout" id="syshttps" hidden>The buttons need the secure address: open '
             '<a href="https://{{HOSTNAME}}/status/">https://{{HOSTNAME}}/status/</a> (this device needs the library&rsquo;s '
             'certificate first, from <a href="/ca/">/ca/</a>).</p>'

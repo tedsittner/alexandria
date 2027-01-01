@@ -1,4 +1,5 @@
-063bbbc3586a52fed88573af7d5302f3  sysd.py
-9cf88d00a150d398d68d3e34c6ac6bf2  sys-setup.sh
+6bcc7d055c238c74479fca2247ed82c6  sysd.py
+6a80a045c91d79cd220df625445bab80  set-clock.py
+b1e447a241e77eb6c8434461a5d4a0e0  sys-setup.sh
 eb0d574f2db4534fa6a400418328aba1  sysagent.py
 ca63b82fd837adce31e2716764fbb03d  sys-jetson-setup.sh

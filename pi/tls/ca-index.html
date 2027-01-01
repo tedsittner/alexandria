@@ -57,7 +57,7 @@ b{font-weight:600}
 <h2>Check the certificate</h2>
 <p class="note">The certificate is named <b>Alexandria Library Root CA</b>. Its SHA-256 fingerprint is:</p>
 <p><code>{{FP}}</code></p>
-<p class="note">The library's secure address is good until {{EXPIRES}}. After that it needs renewing on the workbench; plain http keeps working either way.</p>
+<p class="note">The library's secure address renews itself until {{EXPIRES}}, as long as the library's clock is right. After that every device needs a new certificate; plain http keeps working either way.</p>
 </main>
 </body>
 </html>

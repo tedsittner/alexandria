@@ -68,7 +68,7 @@ For forecasts, list your places on the Pi in `/etc/alexandria/forecast-places.js
 
 ## 6. HTTPS
 
-Browsers allow GPS and keeping the screen awake only on secure pages. `pi/tls/tls-ca.sh` makes a private certificate authority on the workbench, limited to the library's own names. `tls-setup.sh` installs the certificate on the Pi. Install the root certificate once on each device from `http://alexandria.lan/ca/`. Keep the authority's key and its passphrase in separate places, and off the Pi.
+Browsers allow GPS and keeping the screen awake only on secure pages. `pi/tls/tls-ca.sh` makes a private certificate authority on the workbench, limited to the library's own names. It makes certificates for the next 20 years in one go, because iPhones refuse one that lasts over 825 days. `tls-setup.sh` installs them on the Pi, which moves to the next one by itself. That goes by the Pi's date: if the clock battery runs flat in storage, the home page says so, and the System page (open it on plain `http`) can set the clock from a tablet. Install the root certificate once on each device from `http://alexandria.lan/ca/`. Keep the authority's key and its passphrase in separate places, and off the Pi.
 
 Plain HTTP stays on, so a visitor's phone still works.
 

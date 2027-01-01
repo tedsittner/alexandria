@@ -6,11 +6,16 @@ nginx sends /api/sys/ here (snippets/alx-sys.conf). The Systems section on Home 
   GET  /api/sys/history?hours=N  per-minute history (kept 30 days) for the graphs
   GET  /api/sys/events           recent starts, restarts asked for, the Jetson dropping off and coming back
   POST /api/sys/act              {"target": "pi"|"jetson", "action": "reboot"|"poweroff"|"restart", "unit", "pin"}
+                                 or {"target": "pi", "action": "clock", "time": seconds, "pin"} to set the clock
 Actions need the control PIN and the https address (the library WiFi is open, so a PIN must never cross it in
 plain text). 5 wrong PINs lock the controls for 5 minutes, doubling up to an hour. Wrong PINs are counted per
 device, the way Mail does it: a device that has entered the right PIN once gets a cookie and from then on its
 own count; every device without one shares a single count. So a stranger on the WiFi who guesses can lock out
 other strangers, but not the household's tablets (audit 13 Nov 2026, S4).
+
+Setting the clock is the one action that can go without a PIN and over plain http, and only after the Pi has lost the
+date (its clock battery ran flat and there is no internet). Then the https certificate may be out of date, so https
+can't be required, and a PIN must not cross http. See clock_state().
 
 The Jetson is read through its agent (sysagent.py, 10.43.0.2:8098, reachable from the Pi only). Actions on it are
 signed with a secret both machines hold (/etc/alexandria/sys-secret), with a one-time number from the agent.
@@ -19,7 +24,7 @@ Command line (as alxsys):  python3 sysd.py setpin      set or change the control
                            python3 sysd.py pinstatus   whether a PIN is set and whether it's locked
 Python standard library only.
 """
-import contextlib, getpass, glob, hashlib, hmac, json, os, re, secrets, sqlite3, subprocess, sys, threading, time
+import calendar, contextlib, getpass, glob, hashlib, hmac, json, os, re, secrets, sqlite3, subprocess, sys, threading, time
 import urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -33,6 +38,8 @@ ALLOW_HTTP = os.environ.get("SYS_ALLOW_HTTP") == "1"      # tests only
 SYS = os.environ.get("SYS_ROOT", "")                      # prefix for /sys and /proc reads in tests
 STEP = 5                                                  # seconds between readings
 KEEP_DAYS = 30
+OLDEST = calendar.timegm((2026, 12, 1, 0, 0, 0))          # no true date is before this; set-clock.py has the same limits
+NEWEST = calendar.timegm((2047, 1, 1, 0, 0, 0))
 
 # Services shown on the System page, and the ones the page may restart (same list as /etc/sudoers.d/alx-sys).
 PI_UNITS = ["nginx.service", "kiwix.service", "pdfsearch.service", "ask.service", "llama.service", "weather.service",
@@ -289,8 +296,66 @@ def read_jetson():
         return {"ok": False, "why": "no answer" if isinstance(e, (urllib.error.URLError, OSError)) else str(e)[:80]}
 
 
-def warnings(pi, j):
+# ------------------------------------------------------------------ the clock
+def clock_state():
+    """How far the Pi's date can be trusted:
+      net   set from the internet since start
+      ok    kept by the battery clock
+      lost  the battery clock started again from 1970 (or there is none), so the date is only the last one saved
+      open  lost, then set from a device without a PIN; for a day it can be set again the same way, in case that
+            device was wrong too
+    "floor" is the date the Pi had when it lost track: the true one can't be earlier."""
+    if os.path.exists(SYS + "/run/systemd/timesync/synchronized"):
+        if kv_get("clock_open"):
+            kv_set("clock_open", None)
+        return {"state": "net"}
+    o, boot = kv_get("clock_open"), rd("/proc/sys/kernel/random/boot_id")
+    rtc = num(rd("/sys/class/rtc/rtc0/since_epoch"))
+    gone = (rtc is None or rtc < OLDEST) and kv_get("clock_boot") != boot     # once set, a start stays set
+    if gone:
+        if not o or o.get("set"):
+            o = {"floor": max(int(time.time()), OLDEST)}
+            kv_set("clock_open", o)
+        return {"state": "lost", "floor": o["floor"]}
+    if o and o.get("set") and abs(time.time() - o["set"]) < 86400:
+        return {"state": "open", "floor": o["floor"]}
+    if o:
+        kv_set("clock_open", None)
+    return {"state": "ok"}
+
+
+def set_clock(t):
+    """Runs the root helper. Returns None, or what went wrong."""
+    if DRYRUN:
+        return None
+    try:
+        r = subprocess.run(["sudo", "-n", "/usr/local/sbin/alx-set-clock"], input="%d\n" % t, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return "The clock could not be set."
+    if r.stderr.strip():
+        print(r.stderr.strip(), file=sys.stderr, flush=True)
+    return None if r.returncode == 0 else "The clock could not be set (see: journalctl -u alx-sys)."
+
+
+def clock_moved(by, state, t):
+    """After a set: carry over what was measured by the old clock, and remember how it was set."""
+    with PIN_LOCK:
+        p = kv_get("pin")
+        for d in (p or {}).get("devices", {}).values():
+            if d.get("lock_until"):
+                d["lock_until"] += by                     # a PIN lock lasts as long as it would have
+        if p:
+            kv_set("pin", p)
+    _pmic["t"] = ST.units_t = 0
+    kv_set("clock_boot", rd("/proc/sys/kernel/random/boot_id"))
+    kv_set("clock_open", {"floor": state["floor"], "set": t} if state["state"] in ("lost", "open") else None)
+
+
+def warnings(pi, j, clock=None):
     w = []
+    if (clock or {}).get("state") == "lost":
+        w.append(("bad", "The library lost track of the date while it was off. Set it on the System page, or the secure "
+                         "address (https) may stop working."))
     t = pi.get("temp")
     if t is not None and t >= 80:
         w.append(("bad", "Pi is hot: %.0f °C (it slows itself down above 85)" % t))
@@ -417,6 +482,7 @@ def check_pin(pin, stored):
 
 
 PIN_LOCK = threading.Lock()
+CLOCK_LOCK = threading.Lock()
 
 
 COOKIE = "alx_ctl"
@@ -576,7 +642,8 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/api/sys/now":
             with ST.lock:
                 pi, j = dict(ST.pi), dict(ST.jetson)
-            return self.send({"time": int(time.time()), "pi": pi, "jetson": j, "warnings": warnings(pi, j),
+            clock = clock_state()
+            return self.send({"time": int(time.time()), "pi": pi, "jetson": j, "warnings": warnings(pi, j, clock), "clock": clock,
                               "pin_set": bool(kv_get("pin")), "https": self.https(), "dryrun": DRYRUN,
                               "restartable": RESTARTABLE})
         if u.path == "/api/sys/history":
@@ -597,12 +664,45 @@ class H(BaseHTTPRequestHandler):
             return self.send({"events": [dict(r) for r in rows]})
         self.send({"error": "not found"}, 404)
 
+    def move_clock(self, t, state, src):
+        if isinstance(t, bool) or not isinstance(t, (int, float)) or not OLDEST <= t <= NEWEST:
+            raise Fail(400, "This device's date can't be right. Set the date on this device first.")
+        before = time.time()
+        err = set_clock(t)
+        if err:
+            raise Fail(502, err)
+        clock_moved(t - before, state, t)
+        event("pi", "act", "Clock set from a device (it said %s)" % time.strftime("%b %d %Y, %H:%M", time.localtime(before)), src)
+
+    def clock(self, raw):
+        """Sets the clock without a PIN if the Pi has lost the date. True if it did; False means the PIN is needed."""
+        try:
+            b = json.loads(raw)
+        except ValueError:
+            return False
+        if not isinstance(b, dict) or b.get("target") != "pi" or b.get("action") != "clock":
+            return False
+        with CLOCK_LOCK:
+            st = clock_state()
+            if st["state"] == "net":
+                raise Fail(409, "The library's clock is set from the internet. Check the date on this device.")
+            if st["state"] == "ok":
+                return False
+            if isinstance(b.get("time"), (int, float)) and b["time"] < st["floor"] - 86400:
+                raise Fail(400, "This device's date is earlier than the last one the library knew, so it can't be right. "
+                                "Set the date on this device first.")
+            self.move_clock(b.get("time"), st, self.headers.get("X-Real-IP", self.client_address[0]))
+        self.send({"ok": True, "message": "The library's clock is set."})
+        return True
+
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n > 0 else b""          # always drain the body (keep-alive)
         try:
             if urllib.parse.urlsplit(self.path).path != "/api/sys/act":
                 raise Fail(404, "not found")
+            if n <= 2048 and b'"clock"' in raw and self.clock(raw):
+                return
             if not self.https():
                 raise Fail(403, "Controls work only on the secure address: https://alexandria.lan/status/")
             if n > 2048:
@@ -616,6 +716,8 @@ class H(BaseHTTPRequestHandler):
                 cmd, what = ["sudo", "-n", "/usr/bin/systemctl", action], {"reboot": "Restart", "poweroff": "Shut down"}[action] + " the Pi"
             elif target == "pi" and action == "restart" and unit in RESTARTABLE:
                 cmd, what = ["sudo", "-n", "/usr/bin/systemctl", "restart", unit + ".service"], "Restart " + RESTARTABLE[unit]
+            elif target == "pi" and action == "clock":
+                cmd, what = "clock", "Set the clock"
             elif target == "jetson" and action in ("reboot", "poweroff", "restart-llama"):
                 cmd, what = None, {"reboot": "Restart the Jetson", "poweroff": "Shut down the Jetson",
                                    "restart-llama": "Restart Ask Alex's model on the Jetson"}[action]
@@ -627,21 +729,24 @@ class H(BaseHTTPRequestHandler):
                 if bad.startswith("Wrong"):
                     event(target, "pin", "Wrong PIN for: " + what, src)
                 raise Fail(403 if not bad.startswith("Too many") else 429, bad)
-            if cmd is None:
+            if cmd == "clock":
+                self.move_clock(b.get("time"), {"state": "ok"}, src)
+            elif cmd is None:
                 err = jetson_act(action)
                 if err:
                     event(target, "fail", what + ": " + err, src)
                     raise Fail(502, err)
             else:
                 run_later(cmd)
-            event(target, "act", what, src)
+            if cmd != "clock":
+                event(target, "act", what, src)
             with ST.lock:
                 bid = (ST.pi if target == "pi" else ST.jetson).get("boot_id")
             hs = []
             if new_token:                         # this device now has its own wrong-PIN count
                 hs.append(("Set-Cookie", "%s=%s; Path=/api/sys/; Max-Age=315360000; HttpOnly; SameSite=Strict%s"
                            % (COOKIE, new_token, "" if ALLOW_HTTP else "; Secure")))
-            self.send({"ok": True, "message": what + ": on its way.", "boot_id": bid}, headers=hs)
+            self.send({"ok": True, "message": "The library's clock is set." if cmd == "clock" else what + ": on its way.", "boot_id": bid}, headers=hs)
         except Fail as f:
             self.send({"error": f.msg}, f.code)
 

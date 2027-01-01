@@ -6,6 +6,8 @@
 #   bash ~/tls/tls-setup.sh --undo   put the nginx config back as it was before HTTPS
 #
 # Plain http stays exactly as it is: no redirect to https, no HSTS.
+# The bundle holds certificates for the years ahead; alx-cert.timer moves nginx to the next one by itself
+# (cert-switch.sh has the how and why).
 # Safe to re-run (a renewed certificate is installed the same way; nginx is only edited once).
 set -euo pipefail
 
@@ -41,6 +43,7 @@ undo(){
   say "== Restoring $SITE from $BACKUP"
   sudo cp "$BACKUP" "$SITE"
   sudo rm -f "$SNIPPET"
+  sudo systemctl disable --now alx-cert.timer 2>/dev/null || true
   sudo nginx -t || die "nginx -t failed after restoring; nothing reloaded"
   reload_and_wait down || say "WARNING: https still answers after 20 s; check 'sudo systemctl status nginx'"
   say "Done. nginx is back to http only. The certificate files in $TLSDIR were left in place."
@@ -54,8 +57,8 @@ case "${1:-}" in
 esac
 
 # ---------- 1. check what arrived ----------
-for f in alexandria.crt alexandria.key alexandria-root.crt ca-index.html; do
-  [[ -f "$HERE/$f" ]] || die "$HERE/$f is missing; unpack tls-bundle.tar.gz into ~ first"
+for f in alexandria.crt alexandria.key alexandria-root.crt ca-index.html cert-switch.sh series; do
+  [[ -e "$HERE/$f" ]] || die "$HERE/$f is missing; unpack tls-bundle.tar.gz into ~ first"
 done
 [[ -f "$SITE" ]] || die "$SITE not found (set NGINX_SITE=... if the site file has another name)"
 command -v openssl >/dev/null || die "openssl missing"
@@ -76,6 +79,36 @@ sudo install -d -m 755 -o root -g root "$TLSDIR"
 sudo install -m 644 -o root -g root "$HERE/alexandria.crt" "$TLSDIR/alexandria.crt"
 sudo install -m 600 -o root -g root "$HERE/alexandria.key" "$TLSDIR/alexandria.key"
 sudo install -m 644 -o root -g root "$HERE/alexandria-root.crt" "$TLSDIR/alexandria-root.crt"
+sudo rm -rf "$TLSDIR/series"
+sudo install -d -m 755 -o root -g root "$TLSDIR/series"
+sudo install -m 644 -o root -g root "$HERE"/series/*.crt "$TLSDIR/series/"
+
+say "== Installing the switch to the next certificate (alx-cert.timer)"
+sudo install -m 755 -o root -g root "$HERE/cert-switch.sh" /usr/local/sbin/alx-cert-switch
+sudo tee /etc/systemd/system/alx-cert.service >/dev/null <<'EOF'
+[Unit]
+Description=Alexandria: use the HTTPS certificate for today's date
+After=nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/alx-cert-switch
+EOF
+sudo tee /etc/systemd/system/alx-cert.timer >/dev/null <<'EOF'
+[Unit]
+Description=Alexandria: check the HTTPS certificate at power-on, daily and when the clock is set
+
+[Timer]
+OnBootSec=1min
+OnCalendar=daily
+OnClockChange=yes
+
+[Install]
+WantedBy=timers.target
+EOF
+sudo /usr/local/sbin/alx-cert-switch --no-reload
+sudo systemctl daemon-reload
+sudo systemctl enable --now alx-cert.timer
 
 say "== Installing the /ca/ page in $CADIR"
 sudo install -d -m 755 "$CADIR"
@@ -220,6 +253,11 @@ probe "https alexandria.local" 200 "${R[@]}" --resolve alexandria.local:443:127.
 probe "https /ca/ page"        200 "${R[@]}" --resolve alexandria.lan:443:127.0.0.1 https://alexandria.lan/ca/
 ver=$(curl -s -o /dev/null -m 10 -w '%{http_version}' --http2 "${R[@]}" --resolve alexandria.lan:443:127.0.0.1 https://alexandria.lan/ 2>/dev/null || true)
 if [[ "$ver" == 2 ]]; then say "  ok    HTTP/2 in use"; else say "  NOTE  HTTP/2 not negotiated (got '$ver'); pages still work"; fi
+
+if sudo systemctl start alx-cert.service && systemctl is-active --quiet alx-cert.timer; then
+  say "  ok    the switch to the next certificate runs by itself:"
+  sudo /usr/local/sbin/alx-cert-switch --status | sed 's/^/        /'
+else say "  FAIL  alx-cert.service (see: journalctl -u alx-cert)"; fails=$((fails+1)); fi
 
 # ---------- 6. firewall: is 443 let in? ----------
 rules=$(sudo nft list ruleset 2>/dev/null || true)

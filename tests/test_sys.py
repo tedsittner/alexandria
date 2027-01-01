@@ -81,6 +81,109 @@ class Controls(unittest.TestCase):
 
 
 
+class Clock(Controls):
+    """Setting the Pi's clock from a device: free only after the Pi has lost the date, otherwise https and the PIN."""
+    def setUp(self):
+        super().setUp()
+        self.root = tempfile.mkdtemp(prefix="alx-sys-root-")
+        self.m.SYS, self.m.ALLOW_HTTP, self.sets = self.root, False, []
+        self.now = time.time()
+        self.m.set_clock = lambda t: self.sets.append(t)
+        self.rtc(self.now)
+
+    def tearDown(self):
+        super().tearDown()
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def put(self, path, text):
+        os.makedirs(os.path.dirname(self.root + path), exist_ok=True)
+        with open(self.root + path, "w") as f:
+            f.write(text)
+
+    def rtc(self, t):
+        self.put("/sys/class/rtc/rtc0/since_epoch", "%d\n" % t)
+
+    def clock(self, t, https=False, pin=""):
+        req = urllib.request.Request(self.url, method="POST", headers={"X-Forwarded-Proto": "https" if https else "http"},
+                                     data=json.dumps({"target": "pi", "action": "clock", "time": t, "pin": pin}).encode())
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code
+
+    def warned(self):
+        return any("lost track" in w["text"] for w in self.m.warnings({}, {"ok": True}, self.m.clock_state()))
+
+    def test_good_clock_needs_https_and_the_pin(self):
+        t = self.now + 9999
+        self.assertEqual(self.clock(t), 403)
+        self.assertEqual(self.clock(t, https=True), 403)
+        self.assertEqual(self.clock(t, https=True, pin="000000"), 403)
+        self.assertEqual(self.sets, [])
+        self.assertEqual(self.clock(t, https=True, pin=PIN), 200)
+        self.assertEqual(self.sets, [t])
+        self.assertEqual(self.m.clock_state(), {"state": "ok"})
+        self.assertFalse(self.warned())
+
+    def test_lost_clock_can_be_set_and_corrected_without_a_pin(self):
+        self.rtc(5000)                                               # the battery clock started again from 1970
+        self.assertTrue(self.warned())
+        self.assertEqual(self.clock(self.now - 90 * 86400), 400)     # before the last date the Pi knew
+        self.assertEqual(self.clock(self.now + 99999 * 86400), 400)
+        self.assertEqual(self.clock("soon"), 400)
+        self.assertEqual(self.sets, [])
+        self.assertEqual(self.clock(self.now + 60), 200)
+        self.rtc(self.now + 60)                                      # what the real helper does
+        self.assertEqual(self.m.clock_state()["state"], "open")
+        self.assertFalse(self.warned())
+        self.assertEqual(self.clock(self.now + 30), 200)             # a second device puts the first one right
+        self.rtc(5000)                                               # even if the battery clock can't be written
+        self.assertEqual(self.m.clock_state()["state"], "open")
+        o = self.m.kv_get("clock_open")
+        self.m.kv_set("clock_open", dict(o, set=self.now - 90000))   # a day later
+        self.assertEqual(self.m.clock_state(), {"state": "ok"})
+        self.assertEqual(self.clock(self.now + 30), 403)
+
+    def test_internet_time_wins(self):
+        self.rtc(5000)
+        self.assertEqual(self.m.clock_state()["state"], "lost")
+        self.put("/run/systemd/timesync/synchronized", "")
+        self.assertEqual(self.m.clock_state(), {"state": "net"})
+        self.assertEqual(self.clock(self.now + 60), 409)
+        self.assertEqual(self.sets, [])
+
+    def test_no_battery_clock_at_all(self):
+        os.remove(self.root + "/sys/class/rtc/rtc0/since_epoch")
+        self.assertEqual(self.m.clock_state()["state"], "lost")
+        self.assertEqual(self.clock(self.now + 60), 200)
+        self.assertEqual(self.m.clock_state()["state"], "open")
+
+    def test_pin_lock_keeps_its_length(self):
+        for _ in range(5):
+            self.clock(self.now, https=True, pin="000000")
+        before = self.m.kv_get("pin")["devices"][""]["lock_until"]
+        self.rtc(5000)
+        self.assertEqual(self.clock(self.now + 1e6), 200)
+        self.assertAlmostEqual(self.m.kv_get("pin")["devices"][""]["lock_until"] - before, 1e6, delta=30)
+
+    def test_lost_clock_opens_nothing_else(self):
+        self.rtc(5000)
+        req = {"target": "pi", "action": "reboot", "time": "clock", "pin": PIN}
+        r = urllib.request.Request(self.url, method="POST", data=json.dumps(req).encode())
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(r)
+        e.exception.close()
+        self.assertEqual(e.exception.code, 403)
+        self.assertEqual(self.ran, [])
+
+
+# Clock reuses Controls' setup; its tests run once, there.
+for _n in [n for n in dir(Controls) if n.startswith("test_")]:
+    setattr(Clock, _n, None)
+
+
 class PowerOnDip(unittest.TestCase):
     """The Pi's "since start" flags: set at power-on only is a note; set or seen while running is a warning (9 Dec 2026)."""
     UV = 0x50000          # under-voltage since start + throttled since start

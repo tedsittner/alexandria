@@ -150,8 +150,27 @@
     }
     var hn = $("#syshttps");
     if (hn) hn.hidden = d.https;
+    clock(d);
     var pn = $("#sysnopin");
     if (pn) pn.hidden = d.pin_set;
+  }
+
+  // The library's date against this device's. Shown when they differ, or when the Pi has lost the date (then it
+  // needs no PIN and works on plain http, because the https certificate may be out of date).
+  function when(ms) { return new Date(ms).toLocaleString([], { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); }
+  function clock(d) {
+    var box = $("#sysclock"), c = d.clock;
+    if (!box || !c) return;
+    var off = Math.abs(d.time * 1000 - Date.now()) > 120000, free = c.state === "lost" || c.state === "open";
+    box.hidden = !(off || c.state === "lost");
+    if (box.hidden) return;
+    $("p", box).textContent = (c.state === "lost" ? "The library lost track of the date while it was off. " : "The library's clock and this device don't agree. ") +
+      "The library says " + when(d.time * 1000) + ". This device says " + when(Date.now()) + ". " +
+      (c.state === "net" ? "The library's is set from the internet, so check the date on this device." :
+        "If this device is right, set the library's clock from it." + (free || d.https ? "" : " That needs the secure address below."));
+    var b = $("button", box);
+    b.hidden = c.state === "net" || !(free || d.https);
+    b.dataset.free = free ? "1" : "";
   }
 
   // ---------------------------------------------------------------- 24-hour graphs (one measure each, one axis)
@@ -268,6 +287,7 @@
     "pi:reboot": ["Restart the Pi?", "Every page, the WiFi and Ask Alex go away for about a minute, then come back by themselves. Games in progress are kept.", "Restart"],
     "pi:poweroff": ["Shut down the Pi?", "The library stops and stays off. To start it again, press its power button once (PI POWER on the case), or turn its power off and back on. Do this before unplugging it to store it.", "Shut down"],
     "pi:restart": ["Restart one part?", "", "Restart"],
+    "pi:clock": ["Set the library's clock?", "It takes the date and time of this device, so check that they're right first.", "Set the clock"],
     "jetson:reboot": ["Restart the Jetson?", "Ask Alex switches to the Pi's own model (slower) for about two minutes while the Jetson starts again and loads its model.", "Restart"],
     "jetson:poweroff": ["Shut down the Jetson?", "It stays off until someone unplugs its power and plugs it back in; it can't be started from here. Ask Alex keeps working on the Pi's slower model.", "Shut down"],
     "jetson:restart-llama": ["Restart Ask Alex's model?", "For when answers stop coming from the Jetson. Takes under a minute; the Pi answers in the meantime.", "Restart"]
@@ -284,6 +304,15 @@
   }
   function close() { sheet.hidden = true; cur = null; }
   $$("button[data-act]", detail).forEach(function (b) { b.addEventListener("click", function () { open(b.dataset.act); }); });
+  var cb = $("#sysclock button");
+  if (cb) cb.addEventListener("click", function () {
+    if (!cb.dataset.free) { open("pi:clock"); return; }
+    cb.disabled = true;
+    fetch(API + "act", { method: "POST", headers: { "Content-Type": "application/json" },
+                         body: JSON.stringify({ target: "pi", action: "clock", time: Math.round(Date.now() / 1000) }) })
+      .then(function (r) { return r.json().then(function (j) { cb.disabled = false; status(r.ok ? j.message : j.error || "That didn't work.", !r.ok); if (r.ok) tick(); }); })
+      .catch(function () { cb.disabled = false; status("The Pi didn't answer. Try again.", true); });
+  });
   $("#pincancel").addEventListener("click", close);
   sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); });
   form.addEventListener("submit", function (e) {
@@ -291,6 +320,7 @@
     if (!cur) return;
     var p = cur.split(":"), body = { target: p[0], action: p[1], pin: pin.value };
     if (p[1] === "restart") body.unit = $("#sysunit").value;
+    if (p[1] === "clock") body.time = Math.round(Date.now() / 1000);
     $("#pingo").disabled = true; msg.textContent = "Checking…";
     fetch(API + "act", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
@@ -302,7 +332,7 @@
         status(a[1].message + (p[1] === "reboot" ? (p[0] === "pi" ? " This page will come back by itself." : " Watching for it to come back…") : ""));
       }).catch(function () { $("#pingo").disabled = false; msg.textContent = "The Pi didn't answer. Try again."; });
   });
-  function status(t) { var s = $("#sysstatus"); s.textContent = t; s.hidden = !t; }
+  function status(t, bad) { var s = $("#sysstatus"); s.textContent = t; s.hidden = !t; s.className = "sysstatus" + (bad ? " bad" : ""); }
   function watch(d) {
     var x = d && d[waiting.target], secs = Math.round((Date.now() - waiting.t) / 1000);
     var name = waiting.target === "pi" ? "The Pi" : "The Jetson";

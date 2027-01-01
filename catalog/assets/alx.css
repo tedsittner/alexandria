@@ -344,6 +344,9 @@ ul.guide.src { font-size: 13.5px; color: var(--dim); }
 .ctl select { min-height: 46px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--rule); background: var(--ink1); color: var(--paper); font-size: 15px; max-width: 100%; }
 .ctl .btn[disabled] { opacity: .4; }
 .sysstatus { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--okline); background: var(--okbg); border-radius: 10px; font-size: 14.5px; }
+.sysstatus.bad { border-color: var(--bad); background: none; }
+#sysclock p { margin: 0 0 10px; }
+#sysclock[hidden] { display: none; }
 .pinsheet { position: fixed; inset: 0; z-index: 40; background: rgba(8,14,22,.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .pinsheet[hidden] { display: none; }
 .pinbox { width: min(420px, 100%); background: var(--ink1); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 18px 16px; }

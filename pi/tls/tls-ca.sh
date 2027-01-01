@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # tls-ca.sh — Alexandria's private certificate authority (NET-09). Runs in WSL on the workbench.
 #
-#   bash tls-ca.sh            make the root CA (first time only) and a server certificate if
-#                             there is none or it has under 90 days left; build the bundle for the Pi
-#   bash tls-ca.sh renew      issue a new server certificate now and rebuild the bundle
+#   bash tls-ca.sh            make the root CA (first time only) and the series of server certificates if
+#                             there is none; build the bundle for the Pi
+#   bash tls-ca.sh renew      make a new series now and rebuild the bundle
 #   bash tls-ca.sh check IP   test the Pi over Ethernet: https with our root, http still working
-#   bash tls-ca.sh status     show the root and server certificate dates
+#   bash tls-ca.sh status     show the root and the series' dates
 #
 # Everything lives in ~/alexandria-ca (mode 700). The root key is encrypted with a passphrase you
-# choose the first time; it is needed again only to issue a new server certificate.
+# choose the first time; it is needed again only to make a new series.
+#
+# The series: iPhones refuse a certificate of over 825 days, so this makes one of 820 days for every 730 days
+# until the root runs out, all for one key. The Pi moves to the next by itself (cert-switch.sh), with no internet
+# and without the root key. Nothing needs renewing until the root itself expires.
 # A copy of the root (key still encrypted) goes to /mnt/workbench/work/tls-ca-backup when the
 # workbench drive is mounted. Put one more copy in cold storage with the passphrase kept apart.
 set -euo pipefail
@@ -26,7 +30,8 @@ CA="$HOME/alexandria-ca"
 OUT="$CA/out"
 ROOT_DAYS=7300          # about 20 years
 SERVER_DAYS=820         # iOS refuses server certificates over 825 days
-RENEW_UNDER_DAYS=90
+STEP_DAYS=730           # the next certificate starts this long after the one before: 90 days of overlap
+SERIES="$CA/series"
 NAMES_DNS=(alexandria.lan alexandria.local)
 NAMES_IP=(10.42.0.1)    # the Pi on its own WiFi. Never the house-LAN address: it changes (NET-05).
 
@@ -63,6 +68,18 @@ extendedKeyUsage = serverAuth
 subjectAltName = $san
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid
+[ca]
+default_ca = series_ca
+[series_ca]
+database = $CA/work/index.txt
+new_certs_dir = $CA/work
+rand_serial = yes
+unique_subject = no
+default_md = sha256
+policy = series_policy
+[series_policy]
+organizationName = supplied
+commonName = supplied
 EOF
 }
 
@@ -82,26 +99,49 @@ make_root(){
   say "   Root CA made, valid until $(openssl x509 -in "$CA/root.crt" -noout -enddate | cut -d= -f2)"
 }
 
-make_server(){
-  say "== Issuing the server certificate ($SERVER_DAYS days)"
-  local tmp; tmp=$(mktemp -d)
-  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$tmp/alexandria.key"
-  openssl req -new -key "$tmp/alexandria.key" -subj "/O=Alexandria Library/CN=${NAMES_DNS[0]}" -out "$tmp/server.csr"
-  say "   Enter the root key passphrase:"
-  openssl x509 -req -in "$tmp/server.csr" -CA "$CA/root.crt" -CAkey "$CA/root.key" "${PASS_IN[@]}" \
-    -set_serial "0x$(openssl rand -hex 16)" -days "$SERVER_DAYS" -sha256 \
-    -extfile "$CA/openssl.cnf" -extensions v3_srv -out "$tmp/alexandria.crt"
-  openssl verify -CAfile "$CA/root.crt" "$tmp/alexandria.crt" >/dev/null || die "new certificate does not verify against the root"
-  # keep the previous pair for reference
-  if [[ -f "$CA/alexandria.crt" ]]; then
-    local stamp; stamp=$(date +%Y%m%d-%H%M%S)
-    mkdir -p "$CA/old"; mv "$CA/alexandria.crt" "$CA/old/alexandria-$stamp.crt"; mv "$CA/alexandria.key" "$CA/old/alexandria-$stamp.key"
+cert_date(){ date -d "$(openssl x509 -in "$1" -noout "-$2" | cut -d= -f2)" +%s; }   # startdate or enddate
+
+make_series(){
+  local pass=${ALX_CA_PASS:-} w="$CA/work" s e root_end n=0 name f
+  if [[ -z "$pass" ]]; then
+    read -rs -p "   Root key passphrase (asked once for the whole series): " pass; echo
   fi
-  install -m 600 "$tmp/alexandria.key" "$CA/alexandria.key"
-  install -m 644 "$tmp/alexandria.crt" "$CA/alexandria.crt"
-  rm -rf "$tmp"
-  say "   Server certificate valid until $(openssl x509 -in "$CA/alexandria.crt" -noout -enddate | cut -d= -f2)"
+  # The passphrase goes to openssl through a pipe: never on a command line or in a file.
+  openssl pkey -in "$CA/root.key" -passin file:<(printf '%s\n' "$pass") -noout 2>/dev/null \
+    || die "that passphrase does not open $CA/root.key; nothing was changed"
+  say "== Making the server certificates ($SERVER_DAYS days each, one every $STEP_DAYS days)"
+  rm -rf "$w"; mkdir -m 700 "$w"; mkdir "$w/series"; : > "$w/index.txt"
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$w/alexandria.key"
+  openssl req -new -key "$w/alexandria.key" -subj "/O=Alexandria Library/CN=${NAMES_DNS[0]}" -out "$w/server.csr"
+  root_end=$(cert_date "$CA/root.crt" enddate)
+  s=$(( $(date +%s) - 86400 ))            # from yesterday, for a tablet whose clock is a little behind
+  while :; do
+    e=$(( s + SERVER_DAYS * 86400 )); (( e <= root_end )) || e=$root_end
+    n=$((n+1)); name=$(printf '%02d' "$n")-$(date -u -d "@$s" +%Y-%m-%d)
+    openssl ca -batch -notext -config "$CA/openssl.cnf" -extensions v3_srv -cert "$CA/root.crt" -keyfile "$CA/root.key" \
+      -passin file:<(printf '%s\n' "$pass") -in "$w/server.csr" -out "$w/series/$name.crt" \
+      -startdate "$(date -u -d "@$s" +%Y%m%d%H%M%SZ)" -enddate "$(date -u -d "@$e" +%Y%m%d%H%M%SZ)" 2>"$w/log" \
+      || { cat "$w/log" >&2; die "certificate $name was not made; the old ones are untouched"; }
+    f="$w/series/$name.crt"
+    openssl verify -attime "$(( e - 3600 ))" -CAfile "$CA/root.crt" "$f" >/dev/null || die "$name does not verify against the root"
+    say "   $name  to  $(date -u -d "@$e" +%Y-%m-%d)"
+    (( e < root_end )) || break
+    s=$(( s + STEP_DAYS * 86400 ))
+  done
+  # keep what was there before for reference
+  if [[ -f "$CA/alexandria.crt" ]]; then
+    local old; old="$CA/old/$(date +%Y%m%d-%H%M%S)"; mkdir -p "$old"
+    mv "$CA/alexandria.crt" "$CA/alexandria.key" "$old/"
+    if [[ -d "$SERIES" ]]; then mv "$SERIES" "$old/"; fi
+  fi
+  rm -rf "$SERIES"; mv "$w/series" "$SERIES"
+  install -m 600 "$w/alexandria.key" "$CA/alexandria.key"
+  install -m 644 "$SERIES"/01-*.crt "$CA/alexandria.crt"
+  rm -rf "$w"
+  say "   $n certificates, good until $(series_end)"
 }
+
+series_end(){ local a=("$SERIES"/*.crt); date -d "@$(cert_date "${a[-1]}" enddate)" '+%B %-d, %Y'; }
 
 backup_root(){
   local wb=$ALX_WORKBENCH
@@ -116,14 +156,15 @@ backup_root(){
 
 build_bundle(){
   say "== Building the bundle for the Pi"
-  for f in tls-setup.sh ca-index.html; do [[ -f "$HERE/$f" ]] || die "$f must sit next to tls-ca.sh"; done
+  for f in tls-setup.sh cert-switch.sh ca-index.html; do [[ -f "$HERE/$f" ]] || die "$f must sit next to tls-ca.sh"; done
   local b="$OUT/tls"; rm -rf "$OUT"; mkdir -p "$b"
-  cp "$HERE/tls-setup.sh" "$b/"
+  cp "$HERE/tls-setup.sh" "$HERE/cert-switch.sh" "$b/"
+  cp -r "$SERIES" "$b/series"
   cp "$CA/alexandria.crt" "$CA/alexandria.key" "$b/"
   cp "$CA/root.crt" "$b/alexandria-root.crt"
   local fp expires
   fp=$(openssl x509 -in "$CA/root.crt" -noout -fingerprint -sha256 | cut -d= -f2)
-  expires=$(date -d "$(openssl x509 -in "$CA/alexandria.crt" -noout -enddate | cut -d= -f2)" '+%B %-d, %Y')
+  expires=$(series_end)
   sed -e "s|{{FP}}|$fp|" -e "s|{{EXPIRES}}|$expires|" "$HERE/ca-index.html" > "$b/ca-index.html"
   chmod 600 "$b/alexandria.key"
   tar czf "$OUT/tls-bundle.tar.gz" -C "$OUT" tls
@@ -141,9 +182,14 @@ status(){
   [[ -f "$CA/root.crt" ]] || { say "No root CA yet."; return; }
   say "Root CA:     $(openssl x509 -in "$CA/root.crt" -noout -enddate | cut -d= -f2)  ($(days_left "$CA/root.crt") days left)"
   say "             SHA-256 $(openssl x509 -in "$CA/root.crt" -noout -fingerprint -sha256 | cut -d= -f2)"
-  if [[ -f "$CA/alexandria.crt" ]]; then
-    say "Server cert: $(openssl x509 -in "$CA/alexandria.crt" -noout -enddate | cut -d= -f2)  ($(days_left "$CA/alexandria.crt") days left)"
-    say "             $(openssl x509 -in "$CA/alexandria.crt" -noout -ext subjectAltName | tail -1 | sed 's/^ *//')"
+  local f
+  if [[ -d "$SERIES" ]]; then
+    say "Server certificates (the Pi moves to the next about 45 days after it starts):"
+    for f in "$SERIES"/*.crt; do
+      say "  $(basename "$f" .crt)  to  $(date -u -d "@$(cert_date "$f" enddate)" +%Y-%m-%d)"
+    done
+  elif [[ -f "$CA/alexandria.crt" ]]; then
+    say "Server cert: one only, $(openssl x509 -in "$CA/alexandria.crt" -noout -enddate | cut -d= -f2). Run 'renew' to make the series."
   fi
 }
 
@@ -180,10 +226,10 @@ case "${1:-}" in
   ""|make)
     write_cnf
     [[ -f "$CA/root.crt" ]] || make_root
-    if [[ ! -f "$CA/alexandria.crt" ]] || (( $(days_left "$CA/alexandria.crt") < RENEW_UNDER_DAYS )); then make_server
-    else say "== Server certificate still has $(days_left "$CA/alexandria.crt") days; keeping it (use 'renew' to force)"; fi
+    if [[ ! -d "$SERIES" ]]; then make_series
+    else say "== Keeping the series already made, good until $(series_end) (use 'renew' for a new one)"; fi
     backup_root; build_bundle ;;
-  renew)  write_cnf; [[ -f "$CA/root.crt" ]] || die "no root CA yet; run 'bash tls-ca.sh' first"; make_server; backup_root; build_bundle ;;
+  renew)  write_cnf; [[ -f "$CA/root.crt" ]] || die "no root CA yet; run 'bash tls-ca.sh' first"; make_series; backup_root; build_bundle ;;
   check)  check "${2:-}" ;;
   status) status ;;
   *) die "unknown command '$1' (use: make, renew, check IP, status)" ;;

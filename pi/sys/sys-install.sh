@@ -22,7 +22,7 @@ piaddr() {
     powershell.exe -NoProfile -Command "[System.Net.Dns]::GetHostAddresses('alexandria.local') | ? AddressFamily -eq 'InterNetwork' | select -First 1 -Expand IPAddressToString" 2>/dev/null | tr -d '\r'
 }
 
-for f in sysd.py sys-setup.sh sysagent.py sys-jetson-setup.sh MD5SUMS; do
+for f in sysd.py set-clock.py sys-setup.sh sysagent.py sys-jetson-setup.sh MD5SUMS; do
     [ -f "$HERE/$f" ] || { echo "STOP: $f is missing from $HERE"; exit 1; }
 done
 ( cd "$HERE" && md5sum -c --quiet MD5SUMS ) || { echo "STOP: a file here doesn't match MD5SUMS; deliver the folder again"; exit 1; }
@@ -40,7 +40,7 @@ what=${1:-both}
 if [ "$what" = both ] || [ "$what" = pi ]; then
     echo "== Pi ($PI)"
     $SSHP "$ALX_PI_USER@$PI" "mkdir -p ~/sys"
-    scp -q -o HostKeyAlias=alexandria "$HERE/sysd.py" "$HERE/sys-setup.sh" "$ALX_PI_USER@$PI:sys/"
+    scp -q -o HostKeyAlias=alexandria "$HERE/sysd.py" "$HERE/set-clock.py" "$HERE/sys-setup.sh" "$ALX_PI_USER@$PI:sys/"
     $SSHP "$ALX_PI_USER@$PI" 'umask 077; cat > ~/sys/sys-secret.new' < "$KEEP/sys-secret"     # never readable by others, even briefly
     $SSHP -t "$ALX_PI_USER@$PI" "bash ~/sys/sys-setup.sh"
 fi
